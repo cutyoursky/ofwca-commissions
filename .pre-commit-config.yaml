@@ -1,0 +1,35 @@
+# Uruchamiane przy każdym `git commit`. Ręcznie: pre-commit run --all-files
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: '\.ps1$'   # .gitattributes: *.ps1 eol=crlf
+
+  - repo: local
+    hooks:
+      - id: no-spreadsheets-outside-fixtures
+        name: Arkusze/CSV tylko w backend/tests/fixtures/
+        language: fail
+        entry: "Pliki .xls/.xlsx/.xlsm/.csv są dozwolone wyłącznie w backend/tests/fixtures/ (prawdziwe raporty -> data/)"
+        files: '(?i)\.(xls|xlsx|xlsm|csv)$'
+        exclude: '^backend/tests/fixtures/'
+
+      - id: no-pesel
+        name: Brak ciągów 11 cyfr (PESEL)
+        language: pygrep
+        entry: '(?<!\d)\d{11}(?!\d)'
+        types: [text]

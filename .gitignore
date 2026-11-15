@@ -3,6 +3,7 @@ data/
 *.db
 *.xls
 *.xlsx
+*.xlsm
 *.csv
 !backend/tests/fixtures/**
 .env
