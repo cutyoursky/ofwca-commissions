@@ -15,4 +15,5 @@
   "files.insertFinalNewline": true,
   "editor.inlineSuggest.enabled": false,
   "github.copilot.enable": { "*": false },
+  "terminal.integrated.defaultProfile.windows": "Command Prompt"
 }
