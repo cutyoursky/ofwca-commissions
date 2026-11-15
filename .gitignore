@@ -1,0 +1,16 @@
+# prawdziwe dane – nigdy do repo
+data/
+*.db
+*.xls
+*.xlsx
+*.csv
+!backend/tests/fixtures/**
+.env
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# edytor
+.vscode/
