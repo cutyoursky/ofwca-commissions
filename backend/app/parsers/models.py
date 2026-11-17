@@ -1,0 +1,17 @@
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+
+@dataclass(frozen=True)
+class ParsedTransaction:
+    """ Pojedyncza transkacja z raportu TU."""
+
+    nr_polisy: str
+    kod_produktu: str
+    ofwca_alias: str
+    data_sprzedazy: date | None
+    typ_polisy: str | None
+    czy_korekta: bool
+    podstawa: Decimal
+    prowizja_tu: Decimal

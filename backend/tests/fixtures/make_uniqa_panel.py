@@ -43,14 +43,14 @@ HEADERS = [
 assert len(HEADERS) == 32, "zła liczba nagłówków"
 
 
-def commission(inkaso, percent):
+def commission(inkaso, percent) -> Decimal:
     inkaso_dec = Decimal(str(inkaso))
     percent_dec = Decimal(str(percent))
     prowizja = inkaso_dec * percent_dec / 100
     return prowizja.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
-def add_commissions(row):
+def add_commissions(row) -> Any:
     row["Prow HP/ML/SM/FP/TI/TK/OC/STP CP"] = commission(
         row["Inkaso HP/ML/SM/FP/TI/TK/OC/STP CP"],
         row["%Prow HP/ML/SM/FP/TI/TK/OC/STP CP"],
