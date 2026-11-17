@@ -58,3 +58,13 @@ def test_row_to_transaction_first_row():
 
 def test_parse_returns_7_transactions():
     assert len(parse(FIXTURE).transactions) == 7
+
+
+def test_parse_transactions_sum_equals_control_sum():
+    report = parse(FIXTURE)
+    assert (
+        sum(
+            (transaction.prowizja_tu for transaction in report.transactions), Decimal(0)
+        )
+        == report.summary.suma_kontrolna
+    )
