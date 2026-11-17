@@ -5,7 +5,7 @@ from decimal import Decimal
 
 @dataclass(frozen=True)
 class ParsedTransaction:
-    """ Pojedyncza transkacja z raportu TU."""
+    """Pojedyncza transkacja z raportu TU."""
 
     nr_polisy: str
     kod_produktu: str
@@ -15,3 +15,11 @@ class ParsedTransaction:
     czy_korekta: bool
     podstawa: Decimal
     prowizja_tu: Decimal
+
+
+@dataclass(frozen=True)
+class ReportSummary:
+    """Podsumowanieraportu TU: okres i suma kontrolna"""
+
+    okres: date
+    suma_kontrolna: Decimal | None
