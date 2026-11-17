@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-from app.parsers.uniqa_panel import read_sheet, read_summary
+from app.parsers.uniqa_panel import REQUIRED_COLUMNS, read_sheet, read_summary, _to_decimal, _row_to_transaction
 
 FIXTURE = Path(__file__).parent / "fixtures" / "uniqa_panel_agenta_sample.xlsx"
 
@@ -25,3 +25,22 @@ def test_read_summary_period_is_first_day_of_month():
 def test_read_summary_control_sum_is_809_25():
     df = read_summary(FIXTURE)
     assert df.suma_kontrolna == Decimal("809.25")
+
+
+def test_fixture_has_all_required_columns():
+    df = read_sheet(FIXTURE)
+    assert all(column in df.columns for column in REQUIRED_COLUMNS)
+
+def test_to_decimal_empty_cell_is_zero():
+    assert _to_decimal(float("nan")) == Decimal(0)
+
+def test_to_decimal_keeps_exact_cents():
+    assert _to_decimal(0.55) == Decimal("0.55")
+
+def test_row_to_transaction_first_row():
+    df_row = read_sheet(FIXTURE).iloc[0]
+    parsed_transaction = _row_to_transaction(df_row)
+    assert parsed_transaction.kod_produktu == "CP UNIQA"
+    assert parsed_transaction.typ_polisy == "wznowienie"
+    assert parsed_transaction.czy_korekta is False
+    assert parsed_transaction.prowizja_tu == Decimal(110)
