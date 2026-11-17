@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+from app.parsers.models import ParsedTransaction
 from app.parsers.uniqa_panel import (
     REQUIRED_COLUMNS,
     _row_to_transaction,
@@ -10,6 +12,12 @@ from app.parsers.uniqa_panel import (
     read_sheet,
     read_summary,
 )
+
+
+@pytest.fixture
+def transactions() -> list[ParsedTransaction]:
+    return parse(FIXTURE).transactions
+
 
 FIXTURE = Path(__file__).parent / "fixtures" / "uniqa_panel_agenta_sample.xlsx"
 
@@ -68,3 +76,27 @@ def test_parse_transactions_sum_equals_control_sum():
         )
         == report.summary.suma_kontrolna
     )
+
+
+def test_correction_is_negative_and_flagged(transactions):
+    correction = transactions[4].czy_korekta
+    base = transactions[4].podstawa
+    commission = transactions[4].prowizja_tu
+    assert correction is True
+    assert base < 0
+    assert commission == Decimal(-22)
+
+
+def test_correction_has_same_policy_as_original(transactions):
+    assert transactions[0].nr_polisy == transactions[4].nr_polisy
+
+
+def test_pevno_keeps_exact_cents(transactions):
+    t = transactions[2]
+    assert t.kod_produktu == "CP PEVNO"
+    assert t.prowizja_tu == Decimal("0.55")
+
+
+def test_sale_date_is_payment_date(transactions):
+    assert transactions[6].data_sprzedazy is not None
+    assert transactions[6].data_sprzedazy.month == 8
