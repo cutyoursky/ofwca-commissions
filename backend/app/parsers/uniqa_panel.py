@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from app.parsers.models import ParsedTransaction, ReportSummary
+from app.parsers.models import ParsedReport, ParsedTransaction, ReportSummary
 
 DATE_COL = 4  # E1: "za MM/RRRR"
 SUM_COL = 7  # H1: "000.00"
@@ -88,3 +88,12 @@ def _row_to_transaction(row: pd.Series) -> ParsedTransaction:
         czy_korekta=czy_korekta,
         prowizja_tu=prowizja_tu,
     )
+
+
+def parse(path: Path) -> ParsedReport:
+    """Parsuje raport UNIQA Panel Agenta: podsumowanie + transakcje"""
+    df = read_sheet(path)
+    summary = read_summary(path)
+    transactions = [_row_to_transaction(row) for _, row in df.iterrows()]
+
+    return ParsedReport(summary=summary, transactions=transactions)

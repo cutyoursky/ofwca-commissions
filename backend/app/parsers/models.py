@@ -19,7 +19,13 @@ class ParsedTransaction:
 
 @dataclass(frozen=True)
 class ReportSummary:
-    """Podsumowanieraportu TU: okres i suma kontrolna"""
+    """Podsumowanie raportu TU: okres i suma kontrolna"""
 
     okres: date
     suma_kontrolna: Decimal | None
+
+@dataclass(frozen=True)
+class ParsedReport:
+    """Podsumowanie raportu i wszystkie transakcje"""
+    summary: ReportSummary
+    transactions: list[ParsedTransaction]
