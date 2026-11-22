@@ -1,7 +1,9 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
 from app.parsers.models import ParsedTransaction
+from app.services.prowizja import wybierz_stawke
 
 BASE_TX = ParsedTransaction(
     nr_polisy="900000001",
@@ -14,3 +16,19 @@ BASE_TX = ParsedTransaction(
     podstawa=Decimal("1000"),
     prowizja_tu=Decimal("110.00"),
 )
+
+
+def test_cp_uniqa_bez_ac_wybiera_9(stawki):
+    assert wybierz_stawke(BASE_TX, stawki).procent == Decimal(9)
+
+def test_cp_uniqa_z_ac_wybiera_13(stawki):
+    tx = replace(BASE_TX, czy_ac=True)
+    assert wybierz_stawke(tx, stawki).procent == Decimal(13)
+
+def test_sm_2026_wybiera_20(stawki):
+    tx = replace(BASE_TX, kod_produktu="SM", data_sprzedazy=date(2026, 8, 8))
+    assert wybierz_stawke(tx, stawki).procent == Decimal(20)
+
+def test_sm_2025_wybiera_18(stawki):
+    tx = replace(BASE_TX, kod_produktu="SM", data_sprzedazy=date(2025, 6, 10))
+    assert wybierz_stawke(tx, stawki).procent == Decimal(18)
