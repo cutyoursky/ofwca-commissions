@@ -2,15 +2,12 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-import pytest
-from app.services.stawki import Stawka, load_stawki
+from app.services.stawki import load_stawki
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stawki_sample.csv"
 
 
-@pytest.fixture
-def stawki() -> list[Stawka]:
-    return load_stawki(FIXTURE)
+
 
 
 def test_load_stawki_returns_5_rates():
