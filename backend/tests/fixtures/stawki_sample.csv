@@ -1,0 +1,6 @@
+ofwca_alias;kod_produktu;typ_polisy;czy_ac;procent;data_od;data_do;aneks_ref
+Jan Testowy;CP UNIQA;;0;9;2026-01-01;;ANEKS-TEST-1
+Jan Testowy;CP UNIQA;;1;13;2026-01-01;;ANEKS-TEST-1
+Jan Testowy;CP PEVNO;;;9;2026-01-01;;ANEKS-TEST-1
+Jan Testowy;SM;;;20;2026-01-01;;ANEKS-TEST-1
+Jan Testowy;SM;;;18;2025-01-01;2025-12-31;ANEKS-TEST-0
