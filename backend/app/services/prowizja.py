@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.parsers.models import ParsedTransaction
 from app.services.stawki import Stawka
@@ -25,3 +26,9 @@ def wybierz_stawke(tx, stawki: list[Stawka]) -> Stawka:
         if _pasuje(tx, s, data):
             return s
     raise ValueError(f"Brak stawki dla polisy {tx.nr_polisy}")
+
+
+def oblicz_prowizje(podstawa: Decimal, procent: Decimal) -> Decimal:
+    """Prowizja OFWCA zaokrąglona do grosza"""
+    prowizja = podstawa * procent / 100
+    return prowizja.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

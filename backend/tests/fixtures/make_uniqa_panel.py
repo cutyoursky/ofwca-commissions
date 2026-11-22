@@ -231,7 +231,7 @@ for row in ROWS:
     row = add_commissions(row)
     ws.append([row.get(h) for h in HEADERS])
 
-ws["H1"] = float(sum(row["Prowizja TOTAL"] for row in ROWS)) - 1e-12
+ws["H1"] = sum(row["Prowizja TOTAL"] for row in ROWS)
 
 directory = Path(__file__).parent
 
