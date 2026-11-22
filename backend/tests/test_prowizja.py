@@ -2,6 +2,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from app.parsers.models import ParsedTransaction
 from app.services.prowizja import oblicz_prowizje, wybierz_stawke
 
@@ -46,8 +47,35 @@ def test_cp_pevno_z_ac_wybiera_9(stawki):
     tx = replace(BASE_TX, kod_produktu="CP PEVNO", czy_ac=True)
     assert wybierz_stawke(tx, stawki).procent == Decimal(9)
 
+
 def test_prowizja_1000_po_9_to_90():
     assert oblicz_prowizje(Decimal(1000), Decimal(9)) == Decimal("90.00")
 
+
 def test_zaokraglenie_pol_grosza_w_gore():
     assert oblicz_prowizje(Decimal("0.50"), Decimal(9)) == Decimal("0.05")
+
+
+def test_korekta_pol_grosza():
+    assert oblicz_prowizje(Decimal("-0.50"), Decimal(9)) == Decimal("-0.05")
+
+
+def test_korekta_wiersz5_minus_18(stawki):
+    tx = replace(
+        BASE_TX,
+        podstawa=Decimal(-200),
+        czy_korekta=True,
+        data_sprzedazy=date(2026, 8, 20),
+    )
+    stawka = wybierz_stawke(tx, stawki)
+    assert oblicz_prowizje(tx.podstawa, stawka.procent) == Decimal("-18.00")
+
+def test_brak_stawki_rzuca_blad(stawki):
+    tx = replace(BASE_TX, kod_produktu="TK")
+    with pytest.raises(ValueError, match="Brak stawki"):
+        wybierz_stawke(tx, stawki)
+
+def test_brak_daty_rzuca_blad(stawki):
+    tx = replace(BASE_TX, data_sprzedazy=None)
+    with pytest.raises(ValueError, match="Brak daty"):
+        wybierz_stawke(tx, stawki)
