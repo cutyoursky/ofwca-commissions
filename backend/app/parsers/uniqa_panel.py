@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -55,7 +55,8 @@ def read_summary(path: Path) -> ReportSummary:
     report_date_in_file = str(df.iloc[0, DATE_COL]).strip()
     report_date = datetime.strptime(report_date_in_file, DATE_FORMAT).date()
 
-    control_sum = Decimal(str(df.iloc[0, SUM_COL]))
+    sum = Decimal(str(df.iloc[0, SUM_COL]))
+    control_sum = sum.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     return ReportSummary(okres=report_date, suma_kontrolna=control_sum)
 
