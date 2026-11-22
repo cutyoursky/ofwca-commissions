@@ -79,3 +79,8 @@ def test_brak_daty_rzuca_blad(stawki):
     tx = replace(BASE_TX, data_sprzedazy=None)
     with pytest.raises(ValueError, match="Brak daty"):
         wybierz_stawke(tx, stawki)
+
+def test_dwie_pasujace_stawki_rzuca_blad(stawki):
+    zle_stawki = stawki + [replace(stawki[0], procent=Decimal(10))]
+    with pytest.raises(ValueError, match="Więcej niż jedna stawka"):
+        wybierz_stawke(BASE_TX, zle_stawki)

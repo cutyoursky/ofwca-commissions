@@ -22,11 +22,17 @@ def wybierz_stawke(tx, stawki: list[Stawka]) -> Stawka:
     if data is None:
         raise ValueError(f"Brak daty sprzedaży dla polisy {tx.nr_polisy}")
 
-    for s in stawki:
-        if _pasuje(tx, s, data):
-            return s
-    raise ValueError(f"Brak stawki dla polisy {tx.nr_polisy}")
+    matched_stawki = [s for s in stawki if _pasuje(tx, s, data)]
 
+    if len(matched_stawki) == 0:
+        raise ValueError(f"Brak stawki dla polisy {tx.nr_polisy}")
+
+    if len(matched_stawki) > 1:
+        aneks_ref_list = [s.aneks_ref for s in stawki]
+        aneks_refs = ", ".join(aneks_ref_list)
+        raise ValueError(f"Więcej niż jedna stawka dla polisy {tx.nr_polisy} ankes refs: {aneks_refs}")
+
+    return matched_stawki[0]
 
 def oblicz_prowizje(podstawa: Decimal, procent: Decimal) -> Decimal:
     """Prowizja OFWCA zaokrąglona do grosza"""
