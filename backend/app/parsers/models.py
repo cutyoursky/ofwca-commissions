@@ -13,8 +13,10 @@ class ParsedTransaction:
     data_sprzedazy: date | None
     typ_polisy: str | None
     czy_korekta: bool
+    czy_ac: bool
     podstawa: Decimal
     prowizja_tu: Decimal
+
 
 
 @dataclass(frozen=True)

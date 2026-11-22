@@ -100,3 +100,11 @@ def test_pevno_keeps_exact_cents(transactions):
 def test_sale_date_is_payment_date(transactions):
     assert transactions[6].data_sprzedazy is not None
     assert transactions[6].data_sprzedazy.month == 8
+
+
+def test_row2_czy_ac_true(transactions):
+    assert transactions[1].czy_ac is True
+
+
+def test_row1_czy_ac_false(transactions):
+    assert transactions[0].czy_ac is False

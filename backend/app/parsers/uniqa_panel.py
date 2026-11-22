@@ -20,6 +20,7 @@ COL_INKASO_HP = "Inkaso HP/ML/SM/FP/TI/TK/OC/STP CP"
 COL_INKASO_AC = "Inkaso AC"
 COL_INKASO_RID = "Inkaso RID"
 COL_PROWIZJA_TOTAL = "Prowizja TOTAL"
+COL_AC = "AC"
 
 REQUIRED_COLUMNS = (
     COL_NR_POLISY,
@@ -31,6 +32,7 @@ REQUIRED_COLUMNS = (
     COL_INKASO_AC,
     COL_INKASO_RID,
     COL_PROWIZJA_TOTAL,
+    COL_AC
 )
 
 
@@ -78,7 +80,7 @@ def _row_to_transaction(row: pd.Series) -> ParsedTransaction:
     )
     czy_korekta = podstawa < 0
     prowizja_tu = _to_decimal(row[COL_PROWIZJA_TOTAL])
-
+    czy_ac = bool(row[COL_AC] == 1)
     return ParsedTransaction(
         nr_polisy=nr_polisy,
         kod_produktu=kod_produktu,
@@ -88,6 +90,7 @@ def _row_to_transaction(row: pd.Series) -> ParsedTransaction:
         podstawa=podstawa,
         czy_korekta=czy_korekta,
         prowizja_tu=prowizja_tu,
+        czy_ac=czy_ac
     )
 
 
