@@ -86,7 +86,6 @@ def test_dwie_pasujace_stawki_rzuca_blad(stawki):
         wybierz_stawke(BASE_TX, zle_stawki)
 
 def test_wlascicielka_bez_stawek_rzuca_blad(stawki):
-    """Silnik nie zna właścicielki: jej polisy odfiltrowuje 7.1"""
     tx = replace(BASE_TX, ofwca_alias="Właścicielka Demo")
     with pytest.raises(ValueError, match="Brak stawki"):
         wybierz_stawke(tx, stawki)
