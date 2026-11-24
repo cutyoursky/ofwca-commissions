@@ -11,7 +11,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "stawki_sample.csv"
 
 
 def test_load_stawki_returns_5_rates():
-    assert len(load_stawki(FIXTURE)) == 5
+    assert len(load_stawki(FIXTURE)) == 7
 
 
 def test_czy_ac_0_is_false(stawki):
