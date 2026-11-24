@@ -2,8 +2,6 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-import pytest
-from app.parsers.models import ParsedTransaction
 from app.parsers.uniqa_panel import (
     REQUIRED_COLUMNS,
     _row_to_transaction,
@@ -12,12 +10,6 @@ from app.parsers.uniqa_panel import (
     read_sheet,
     read_summary,
 )
-
-
-@pytest.fixture
-def transactions() -> list[ParsedTransaction]:
-    return parse(FIXTURE).transactions
-
 
 FIXTURE = Path(__file__).parent / "fixtures" / "uniqa_panel_agenta_sample.xlsx"
 

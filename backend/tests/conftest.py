@@ -1,12 +1,20 @@
 from pathlib import Path
 
 import pytest
+from app.parsers.models import ParsedTransaction
+from app.parsers.uniqa_panel import parse
 from app.services.stawki import Stawka, load_stawki
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stawki_sample.csv"
 
-TRANSACTIONS = Path(__file__).parent / "fixtures" / "stawki_sample.csv"
+UNIQA_FIXTURE = Path(__file__).parent / "fixtures" / "uniqa_panel_agenta_sample.xlsx"
+
 
 @pytest.fixture
 def stawki() -> list[Stawka]:
     return load_stawki(FIXTURE)
+
+
+@pytest.fixture
+def transactions() -> list[ParsedTransaction]:
+    return parse(UNIQA_FIXTURE).transactions
