@@ -1,9 +1,12 @@
 from pathlib import Path
 
+
 import pytest
+from app.db import Base, make_engine
 from app.parsers.models import ParsedTransaction
 from app.parsers.uniqa_panel import parse
 from app.services.stawki import Stawka, load_stawki
+from sqlalchemy.orm import Session
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stawki_sample.csv"
 
@@ -18,3 +21,12 @@ def stawki() -> list[Stawka]:
 @pytest.fixture
 def transactions() -> list[ParsedTransaction]:
     return parse(UNIQA_FIXTURE).transactions
+
+
+@pytest.fixture
+def session():
+    engine = make_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as s:
+        yield s
+    engine.dispose()
