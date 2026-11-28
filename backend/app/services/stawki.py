@@ -4,6 +4,11 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import tables
+
 
 @dataclass(frozen=True)
 class Stawka:
@@ -50,3 +55,37 @@ def _row_to_stawka(row) -> Stawka:
 def load_stawki(path: Path) -> list[Stawka]:
     with open(path, encoding="utf-8", newline="") as f:
         return [_row_to_stawka(row) for row in csv.DictReader(f, delimiter=";")]
+
+
+def load_stawki_z_bazy(session: Session, towarzystwo_id: int) -> list[Stawka]:
+    stawki = session.scalars(
+        select(tables.StawkaTable)
+        .join(tables.StawkaTable.produkt)
+        .where(tables.Produkt.towarzystwo_id == towarzystwo_id)
+    ).all()
+
+    wynik = []
+
+    for s in stawki:
+        aliasy = session.scalars(
+            select(tables.OfwcaAlias).where(
+                tables.OfwcaAlias.ofwca_id == s.ofwca_id,
+                tables.OfwcaAlias.towarzystwo_id == towarzystwo_id,
+            )
+        )
+
+        for alias in aliasy:
+            wynik.append(
+                Stawka(
+                    ofwca_alias=alias.alias,
+                    kod_produktu=s.produkt.kod_produktu,
+                    typ_polisy=s.typ_polisy,
+                    czy_ac=s.czy_ac,
+                    procent=Decimal(s.procent_setne) / 100,
+                    data_od=s.data_od,
+                    data_do=s.data_do,
+                    aneks_ref=s.aneks_ref,
+                )
+            )
+
+    return wynik
