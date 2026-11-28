@@ -1,6 +1,6 @@
 from pathlib import Path
 
-
+import app.tables
 import pytest
 from app.db import Base, make_engine
 from app.parsers.models import ParsedTransaction
