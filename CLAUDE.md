@@ -14,7 +14,7 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 - Od 2026-12-04 Claude Code implementuje kolejne kroki; Igor projektuje (plan, reguły
   biznesowe, kontrakt `docs/models.ts`), akceptuje plan i robi review każdego kroku.
 - Od 2026-12-04 (później) Claude Code pracuje samodzielnie: sam planuje i wykonuje kroki
-  etapu na gałęzi; Igor robi review i merge pull requesta na koniec etapu.
+  etapu na gałęzi i sam merguje do `main` (bez pull requestów, decyzja Igora); Igor robi review.
 
 ## Tryb pracy (NAJWAŻNIEJSZE)
 - Pracujesz samodzielnie na gałęzi `etap-N-<temat>` (nigdy bezpośrednio na `main`),
@@ -25,10 +25,11 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
   że potrafi zawieść) → `pytest -v` zielony → commit na gałęzi. Jeden krok = jeden commit,
   `git add` konkretnych plików, nigdy `git add .`. Nie przerywasz po kroku, idziesz dalej.
 - Testy pojedynczych pól, nie tylko liczby elementów.
-- Koniec etapu (albo większej części): `git push` gałęzi i pull request do `main`.
-  Opis PR: lista kroków (zmienione pliki, nowe testy), wynik testów i sekcja
-  „Co warto zrozumieć” (najważniejsze decyzje i miejsca w kodzie dla Igora).
-  Nie mergujesz sam.
+- Koniec etapu (albo większej części): wszystkie testy zielone → `git switch main`,
+  `git merge --ff-only <gałąź>`, `git push`. Bez pull requestów.
+  W końcowej wiadomości do Igora: lista kroków (zmienione pliki, nowe testy), wynik testów,
+  sekcja „Co warto zrozumieć” (najważniejsze decyzje i miejsca w kodzie) i co Igor musi
+  zrobić u siebie (np. `alembic upgrade head`, kroki na prawdziwych danych).
 - ZATRZYMAJ SIĘ i zapytaj tylko gdy:
   - potrzebna jest decyzja biznesowa, której nie rozstrzygają „Reguły biznesowe”,
   - trzeba zmienić `docs/models.ts`,
