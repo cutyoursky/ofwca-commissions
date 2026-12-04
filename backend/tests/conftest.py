@@ -40,3 +40,13 @@ def baza_seed(session):
     seed_stawki(session, FIXTURE, "UNIQA")
     session.commit()
     return session
+
+@pytest.fixture
+def uniqa_plik():
+    return UNIQA_FIXTURE
+
+@pytest.fixture
+def baza_osoby(session):
+    seed_osoby(session, OSOBY_FIXTURE)
+    session.commit()
+    return session

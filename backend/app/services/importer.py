@@ -1,0 +1,78 @@
+import hashlib
+from pathlib import Path
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.parsers.uniqa_panel import parse
+from app.services.kwoty import na_grosze
+from app.tables import ImportBatch, OfwcaAlias, Produkt, Towarzystwo, Transakcja
+
+
+def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
+    tu = session.scalars(select(Towarzystwo).where(Towarzystwo.nazwa == nazwa_tu)).one()
+    raport = parse(path)
+    plik_hash = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    if (
+        session.scalars(
+            select(ImportBatch).where(ImportBatch.plik_hash == plik_hash)
+        ).first()
+        is not None
+    ):
+        raise ValueError(f"Plik {Path(path).name} był już zaimportowany")
+
+    aliasy = {
+        a.alias: a
+        for a in session.scalars(
+            select(OfwcaAlias).where(OfwcaAlias.towarzystwo_id == tu.id)
+        ).all()
+    }
+    nieznane = {tx.ofwca_alias for tx in raport.transactions} - aliasy.keys()
+    if nieznane:
+        raise ValueError(f"Nieznane aliasy: {', '.join(sorted(nieznane))}")
+
+    suma = raport.summary.suma_kontrolna
+    if suma is not None:
+        suma_transakcji = sum(tx.prowizja_tu for tx in raport.transactions)
+        if suma_transakcji != suma:
+            raise ValueError(
+                f"Suma kontrolna {suma} różni się od sumy prowizji "
+                f"z transakcji {suma_transakcji}"
+            )
+
+    istniejace = session.scalars(
+        select(Produkt).where(Produkt.towarzystwo_id == tu.id)
+    ).all()
+    produkty = {p.kod_produktu: p for p in istniejace}
+
+    batch = ImportBatch(
+        towarzystwo=tu,
+        okres=raport.summary.okres,
+        plik_hash=plik_hash,
+        suma_kontrolna_grosze=na_grosze(suma) if suma is not None else None,
+    )
+
+    for tx in raport.transactions:
+        alias = aliasy[tx.ofwca_alias]
+
+        if tx.kod_produktu not in produkty:
+            produkty[tx.kod_produktu] = Produkt(
+                kod_produktu=tx.kod_produktu, towarzystwo=tu
+            )
+
+        session.add(
+            Transakcja(
+                batch=batch,
+                produkt=produkty[tx.kod_produktu],
+                ofwca=alias.ofwca,
+                nr_polisy=tx.nr_polisy,
+                data_sprzedazy=tx.data_sprzedazy,
+                typ_polisy=tx.typ_polisy,
+                czy_ac=tx.czy_ac,
+                czy_korekta=tx.czy_korekta,
+                podstawa_grosze=na_grosze(tx.podstawa),
+                prowizja_tu_grosze=na_grosze(tx.prowizja_tu),
+            )
+        )
+
+    return batch

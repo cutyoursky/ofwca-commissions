@@ -1,0 +1,147 @@
+from dataclasses import replace
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from app.parsers.uniqa_panel import parse
+from app.services.importer import importuj_raport
+from app.services.kwoty import na_grosze
+from app.tables import Produkt, RodzajOfwca, Towarzystwo, Transakcja
+from sqlalchemy import select
+
+
+def test_import_fixture_7_transakcji(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    transakcje = baza_seed.scalars(select(Transakcja)).all()
+    assert len(transakcje) == 7
+
+
+def test_import_okladka(baza_seed, uniqa_plik):
+    batch = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    assert batch.okres == date(2026, 8, 1)
+    assert batch.suma_kontrolna_grosze == 80925
+    assert len(batch.plik_hash) == 64
+    assert batch.towarzystwo.nazwa == "UNIQA"
+
+
+def test_import_zawartosc_jak_w_raporcie(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    # w fixture alias = imie_nazwisko, wiec mozna je porownac wprost
+    z_bazy = {
+        (
+            t.nr_polisy,
+            t.produkt.kod_produktu,
+            t.ofwca.imie_nazwisko,
+            t.data_sprzedazy,
+            t.typ_polisy,
+            t.czy_korekta,
+            t.czy_ac,
+            t.podstawa_grosze,
+            t.prowizja_tu_grosze,
+        )
+        for t in baza_seed.scalars(select(Transakcja)).all()
+    }
+    z_raportu = {
+        (
+            tx.nr_polisy,
+            tx.kod_produktu,
+            tx.ofwca_alias,
+            tx.data_sprzedazy,
+            tx.typ_polisy,
+            tx.czy_korekta,
+            tx.czy_ac,
+            na_grosze(tx.podstawa),
+            na_grosze(tx.prowizja_tu),
+        )
+        for tx in parse(uniqa_plik).transactions
+    }
+    assert z_bazy == z_raportu
+
+
+def test_import_korekta_ujemna(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    korekty = baza_seed.scalars(
+        select(Transakcja).where(Transakcja.czy_korekta.is_(True))
+    ).all()
+    assert len(korekty) == 1
+    assert korekty[0].podstawa_grosze == -20000
+
+
+def test_import_wlascicielka_tez_importowana(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    transakcje = baza_seed.scalars(select(Transakcja)).all()
+    wlascicielki = [t for t in transakcje if t.ofwca.rodzaj == RodzajOfwca.WLASCICIELKA]
+    assert len(wlascicielki) == 1
+
+
+def test_import_tworzy_brakujace_produkty(baza_osoby, uniqa_plik):
+    importuj_raport(baza_osoby, uniqa_plik, "UNIQA")
+    baza_osoby.commit()
+
+    produkty = baza_osoby.scalars(select(Produkt)).all()
+    kody_z_bazy = [p.kod_produktu for p in produkty]
+    kody_z_raportu = {tx.kod_produktu for tx in parse(uniqa_plik).transactions}
+    assert len(kody_z_bazy) == len(kody_z_raportu)
+    assert set(kody_z_bazy) == kody_z_raportu
+
+
+def test_import_ten_sam_plik_blad(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    with pytest.raises(ValueError, match="zaimportowany"):
+        importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+
+
+def test_import_nieznane_aliasy_wszystkie_w_bledzie(session, uniqa_plik):
+    session.add(Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel"))
+    session.commit()
+
+    with pytest.raises(ValueError, match="Nieznane aliasy") as blad:
+        importuj_raport(session, uniqa_plik, "UNIQA")
+    komunikat = str(blad.value)
+    assert "Jan Testowy" in komunikat
+    assert "Anna Przykładowa" in komunikat
+    assert "Właścicielka Demo" in komunikat
+
+
+def _raport_z_suma(monkeypatch, suma):
+    # podmieniamy parse w importerze: ten sam raport, inna suma kontrolna na okladce
+    oryginal = parse
+
+    def parse_z_inna_suma(path):
+        raport = oryginal(path)
+        return replace(raport, summary=replace(raport.summary, suma_kontrolna=suma))
+
+    monkeypatch.setattr("app.services.importer.parse", parse_z_inna_suma)
+
+
+def test_import_suma_kontrolna_niezgodna_blad(baza_seed, uniqa_plik, monkeypatch):
+    _raport_z_suma(monkeypatch, Decimal("900.00"))
+
+    with pytest.raises(ValueError, match="Suma kontrolna") as blad:
+        importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    komunikat = str(blad.value)
+    assert "809.25" in komunikat
+    assert "900.00" in komunikat
+    assert len(baza_seed.new) == 0
+
+
+def test_import_bez_sumy_kontrolnej_pomija_kontrole(baza_seed, uniqa_plik, monkeypatch):
+    _raport_z_suma(monkeypatch, None)
+
+    batch = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    assert batch.suma_kontrolna_grosze is None
+    assert len(baza_seed.scalars(select(Transakcja)).all()) == 7

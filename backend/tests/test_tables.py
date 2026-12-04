@@ -1,7 +1,16 @@
 from datetime import date
 
 import pytest
-from app.tables import Ofwca, OfwcaAlias, Produkt, RodzajOfwca, StawkaTable, Towarzystwo
+from app.tables import (
+    ImportBatch,
+    Ofwca,
+    OfwcaAlias,
+    Produkt,
+    RodzajOfwca,
+    StawkaTable,
+    Towarzystwo,
+    Transakcja
+)
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -139,3 +148,111 @@ def test_stawka_przez_relacje(session):
     session.commit()
     assert s.ofwca_id == o.id
     assert s.produkt_id == p.id
+
+
+def test_import_batch_zapis_i_odczyt(session):
+    tu = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    batch = ImportBatch(
+        towarzystwo=tu,
+        okres=date(2026, 8, 1),
+        plik_hash="abc123",
+        suma_kontrolna_grosze=80925,
+    )
+
+    session.add(batch)
+    session.commit()
+
+    wynik = session.scalars(select(ImportBatch)).one()
+    assert wynik.okres == date(2026, 8, 1)
+    assert wynik.plik_hash == "abc123"
+    assert wynik.suma_kontrolna_grosze == 80925
+    assert wynik.towarzystwo.nazwa == "UNIQA"
+
+
+def test_import_btach_ten_sam_hash_blad(session):
+    tu = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    batch = ImportBatch(
+        towarzystwo=tu,
+        okres=date(2026, 8, 1),
+        plik_hash="abc123",
+        suma_kontrolna_grosze=80925,
+    )
+
+    session.add(batch)
+    session.commit()
+
+    tu = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    batch = ImportBatch(
+        towarzystwo=tu,
+        okres=date(2026, 9, 1),
+        plik_hash="abc123",
+        suma_kontrolna_grosze=80925,
+    )
+
+    session.add(batch)
+    with pytest.raises(IntegrityError):
+        session.commit()
+
+
+def test_transakcja_zapis_i_odczyt(session):
+    o = Ofwca(imie_nazwisko="Jan Testowy")
+    t = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    p = Produkt(kod_produktu="CP UNIQA", towarzystwo=t)
+    batch = ImportBatch(
+        towarzystwo=t,
+        okres=date(2026,8,1),
+        plik_hash="abc123",
+        suma_kontrolna_grosze=80925
+    )
+    tx = Transakcja(
+        batch=batch,
+        produkt=p,
+        ofwca=o,
+        nr_polisy="POL-001",
+        data_sprzedazy=date(2026, 8, 12),
+        typ_polisy="nowa",
+        czy_ac=True,
+        czy_korekta=False,
+        podstawa_grosze=100000,
+        prowizja_tu_grosze=12000,
+    )
+
+    session.add(tx)
+    session.commit()
+
+    wynik = session.scalars(select(Transakcja)).one()
+    assert wynik.nr_polisy == "POL-001"
+    assert wynik.data_sprzedazy == date(2026, 8, 12)
+    assert wynik.typ_polisy == "nowa"
+    assert wynik.czy_ac is True
+    assert wynik.czy_korekta is False
+    assert wynik.podstawa_grosze == 100000
+    assert wynik.prowizja_tu_grosze == 12000
+    assert wynik.batch.plik_hash == "abc123"
+    assert wynik.produkt.kod_produktu == "CP UNIQA"
+    assert wynik.ofwca.imie_nazwisko == "Jan Testowy"
+
+def test_transakcja_bez_ofwca_blad(session):
+    t = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    p = Produkt(kod_produktu="CP UNIQA", towarzystwo=t)
+    batch = ImportBatch(
+        towarzystwo=t,
+        okres=date(2026,8,1),
+        plik_hash="abc123",
+        suma_kontrolna_grosze=80925
+    )
+    tx = Transakcja(
+        batch=batch,
+        produkt=p,
+        nr_polisy="POL-001",
+        data_sprzedazy=date(2026, 8, 12),
+        typ_polisy="nowa",
+        czy_ac=True,
+        czy_korekta=False,
+        podstawa_grosze=100000,
+        prowizja_tu_grosze=12000,
+    )
+
+    session.add(tx)
+    with pytest.raises(IntegrityError):
+        session.commit()

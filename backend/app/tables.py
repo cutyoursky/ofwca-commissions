@@ -78,3 +78,31 @@ class StawkaTable(Base):
     data_od: Mapped[date]
     data_do: Mapped[date | None]
     aneks_ref: Mapped[str]
+
+class ImportBatch(Base):
+
+    __tablename__ = "import_batch"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    towarzystwo_id: Mapped[int] = mapped_column(ForeignKey("towarzystwo.id"))
+    towarzystwo: Mapped["Towarzystwo"] = relationship()
+    okres: Mapped[date]
+    plik_hash: Mapped[str] = mapped_column(unique=True)
+    suma_kontrolna_grosze: Mapped[int | None]
+
+class Transakcja(Base):
+    __tablename__ = "transakcja"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    batch_id: Mapped[int] = mapped_column(ForeignKey("import_batch.id"))
+    batch: Mapped["ImportBatch"] = relationship()
+    produkt_id: Mapped[int] = mapped_column(ForeignKey("produkt.id"))
+    produkt: Mapped["Produkt"] = relationship()
+    ofwca_id: Mapped[int] = mapped_column(ForeignKey("ofwca.id"))
+    ofwca: Mapped["Ofwca"] = relationship()
+    nr_polisy: Mapped[str]
+    data_sprzedazy: Mapped[date | None]
+    typ_polisy: Mapped[str | None]
+    czy_ac: Mapped[bool]
+    czy_korekta: Mapped[bool]
+    podstawa_grosze: Mapped[int]
+    prowizja_tu_grosze: Mapped[int]
