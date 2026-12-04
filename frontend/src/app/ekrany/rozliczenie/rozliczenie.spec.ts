@@ -109,8 +109,26 @@ describe('EkranRozliczenie', () => {
       ),
     );
     const { el } = await utworz(api);
-    expect(tekst(el.querySelector('.blad'))).toBe('Brak stawki dla Jan Testowy');
+    expect(tekst(el.querySelector('.blad p'))).toBe('Brak stawki dla Jan Testowy');
     expect(el.querySelector('.kafelek')).toBeNull();
+  });
+
+  it('blad 422: link do ekranu Do wyjasnienia', async () => {
+    const api = mockApi();
+    api.podsumowanie = vi.fn(() =>
+      throwError(() => new HttpErrorResponse({ status: 422, error: { detail: 'Brak stawki' } })),
+    );
+    const { el } = await utworz(api);
+    expect(el.querySelector('.blad a')?.getAttribute('href')).toBe('/do-wyjasnienia');
+  });
+
+  it('inny blad (404): bez linku do Do wyjasnienia', async () => {
+    const api = mockApi();
+    api.podsumowanie = vi.fn(() =>
+      throwError(() => new HttpErrorResponse({ status: 404, error: { detail: 'Brak importów' } })),
+    );
+    const { el } = await utworz(api);
+    expect(el.querySelector('.blad a')).toBeNull();
   });
 
   it('brak importow: informacja zamiast podsumowania', async () => {

@@ -76,6 +76,11 @@ describe('ApiService', () => {
     http.expectOne({ method: 'GET', url: '/api/importy/4/transakcje' }).flush([]);
   });
 
+  it('doWyjasnienia: GET /api/do-wyjasnienia', () => {
+    api.doWyjasnienia().subscribe();
+    http.expectOne({ method: 'GET', url: '/api/do-wyjasnienia' }).flush([]);
+  });
+
   it('podsumowanie: GET /api/podsumowanie/{okres}', () => {
     api.podsumowanie('2026-08').subscribe();
     http.expectOne({ method: 'GET', url: '/api/podsumowanie/2026-08' }).flush({});

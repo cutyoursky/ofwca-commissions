@@ -48,12 +48,12 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
 2. ✅ (kod) **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
-3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.3)
-4. ✅ (kod, PR) **Angular + Angular Material** – ekrany: Import, Transakcje, Stawki (podgląd),
-   Rozliczenie, Nota; **Do wyjaśnienia** czeka na rozszerzenie kontraktu (`docs/plan-etap-4.md`)
+3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.4)
+4. ✅ (kod) **Angular + Angular Material** – ekrany: Import, Transakcje, Do wyjaśnienia,
+   Stawki (podgląd), Rozliczenie, Nota
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **4** – kod na gałęzi `etap-4-angular`, plan i pytania w `docs/plan-etap-4.md`.
+Aktualny etap: **4** – kod gotowy (plan i otwarte tematy: `docs/plan-etap-4.md`).
 Otwarte zadania: GitHub Issues.
 
 ## Twarde zasady – DANE WRAŻLIWE
@@ -79,6 +79,8 @@ Otwarte zadania: GitHub Issues.
 - Import: wszystkie transakcje (także właścicielki i pracownika); ten sam plik drugi raz → błąd;
   nieznane aliasy → jeden błąd z listą wszystkich; suma prowizji ≠ „Do Wypłaty” → błąd;
   nowy kod produktu → produkt tworzony automatycznie
+- Problem ze stawką (brak daty / brak stawki / kilka stawek) blokuje podsumowanie miesiąca (422),
+  ale nie listy transakcji: `ocen_import` zwraca problem przy transakcji -> ekran „Do wyjaśnienia”
 - Zatwierdzone rozliczenie jest zamrożone – zmiana stawek go nie przelicza
 
 ## Zasady techniczne
@@ -116,7 +118,7 @@ backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe
 docs/models.ts                      kontrakt danych
 frontend/src/app/api/               models.ts (kopia kontraktu), ApiService
-frontend/src/app/ekrany/            ekrany: import, transakcje, rozliczenie, nota, stawki
+frontend/src/app/ekrany/            ekrany: import, transakcje, do-wyjasnienia, rozliczenie, nota, stawki
 frontend/src/app/wspolne/           formatowanie kwot / procentów / okresów
 docs/plan-etap-N.md                 plan bieżącego etapu (kroki, decyzje, pytania)
 ```

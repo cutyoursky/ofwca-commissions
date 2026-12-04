@@ -1,9 +1,13 @@
 // ============================================================
 // models.ts – kontrakt danych: frontend <-> backend
-// WERSJA v0.3 – zgodna z bazą z etapu 2 i API z etapu 3.
+// WERSJA v0.4 – zgodna z bazą z etapu 2, API z etapu 3 i ekranem 'Do wyjaśnienia'.
 // Weryfikowana po każdym nowym parserze.
 // Do czasu powstania frontendu leży w docs/models.ts
 // Nazwy pól w camelCase (backend mapuje je ze snake_case)
+//
+// Zmiany względem v0.3:
+// - Transakcja: stawkaId, prowizjaOfwca, problemy – wynik przypisania stawki
+// - endpointy: DELETE /api/importy/{id}, GET /api/do-wyjasnienia
 //
 // Zmiany względem v0.2:
 // - Ofwca.czyWlascicielka -> Ofwca.rodzaj ('ofwca' | 'wlascicielka' | 'pracownik')
@@ -125,10 +129,18 @@ export interface Transakcja {
                              // (UNIQA: inkaso, PZU: kwota inkaso, WARTA: do ustalenia)
   prowizjaTu: Kwota;         // ile TU zapłaciło agencji za ten wiersz
 
-  // PÓŹNIEJ (ekran 'Do wyjaśnienia'): wynik przypisania stawki per transakcja
-  // stawkaId: Id | null; prowizjaOfwca: Kwota | null;
-  // problemy: ('brak_stawki' | 'brak_daty' | 'kilka_stawek')[];
+  // Wynik przypisania stawki – liczony na bieżąco ze stawek w bazie.
+  // Tylko rodzaj = 'ofwca'; właścicielka i pracownik: null, null, [].
+  stawkaId: Id | null;           // null = problem albo osoba spoza OFWCA
+  prowizjaOfwca: Kwota | null;   // podstawa × stawka, zaokrąglona do grosza
+  problemy: ProblemTransakcji[]; // pusta = OK; niepusta -> ekran 'Do wyjaśnienia'
 }
+
+// Dlaczego program nie wyliczył prowizji (program nie zgaduje):
+// brak_daty    – raport TU nie podał daty sprzedaży, a stawka zależy od daty
+// brak_stawki  – żadna stawka nie pasuje (OFWCA × produkt × typ × AC × data)
+// kilka_stawek – pasuje więcej niż jedna stawka (nakładające się aneksy)
+export type ProblemTransakcji = 'brak_stawki' | 'brak_daty' | 'kilka_stawek';
 
 // ---------- Rozliczenie miesiąca ----------
 // Jedna pozycja = jedna nota prowizyjna (tylko rodzaj = 'ofwca')
@@ -166,6 +178,9 @@ export interface PodsumowanieMiesiaca {
 // GET  /api/importy                       -> ImportBatch[]   (najnowszy okres pierwszy)
 // POST /api/importy  multipart: plik, towarzystwoId
 //                                         -> 201 ImportBatch | 409 | 422 BladApi
+// DELETE /api/importy/{id}                -> 204 (import i jego transakcje usunięte) | 404 BladApi
 // GET  /api/importy/{id}/transakcje       -> Transakcja[]    | 404 BladApi
+// GET  /api/do-wyjasnienia                -> Transakcja[]    (tylko z problemami, ze wszystkich
+//                                            importów; najnowszy okres pierwszy)
 // GET  /api/podsumowanie/{okres}          -> PodsumowanieMiesiaca
 //                                            | 404 (brak importów) | 422 (np. brak stawki)

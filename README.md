@@ -8,7 +8,8 @@ z aneksów do umów. Aplikacja:
 
 1. **importuje raport TU** (Excel) – każdy wiersz to transakcja przypisana do sprzedawcy,
 2. **dobiera stawkę** dla każdej transakcji (OFWCA × produkt × typ polisy × AC, wg daty sprzedaży),
-3. **liczy prowizję** OFWCA i **marżę agencji** za miesiąc,
+3. **liczy prowizję** OFWCA i **marżę agencji** za miesiąc; transakcje, dla których nie da się
+   jednoznacznie dobrać stawki, trafiają na ekran **Do wyjaśnienia** (program nie zgaduje),
 4. **wystawia noty prowizyjne** do druku / PDF.
 
 ## Technologie

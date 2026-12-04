@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -5,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.parsers.models import ParsedTransaction
 from app.services.kwoty import na_zlote
-from app.services.prowizja import oblicz_prowizje, wybierz_stawke
+from app.services.prowizja import ProblemStawki, oblicz_prowizje, wybierz_stawke
 from app.services.stawki import Stawka, load_stawki_z_bazy
 from app.tables import ImportBatch, Ofwca, OfwcaAlias, RodzajOfwca, Transakcja
 
@@ -40,6 +41,22 @@ def _jako_parsed(t: Transakcja, alias: str) -> ParsedTransaction:
     )
 
 
+def _alias_osoby(session: Session, towarzystwo_id: int) -> dict[int, str]:
+    """ofwca_id -> jeden alias osoby w TU.
+
+    Stawki sa dopasowywane po aliasie, a transakcja zna osobe; load_stawki_z_bazy
+    kopiuje stawke na kazdy alias, wiec wystarczy jeden (pierwszy alfabetycznie).
+    """
+    alias_osoby: dict[int, str] = {}
+    for a in session.scalars(
+        select(OfwcaAlias)
+        .where(OfwcaAlias.towarzystwo_id == towarzystwo_id)
+        .order_by(OfwcaAlias.alias)
+    ):
+        alias_osoby.setdefault(a.ofwca_id, a.alias)
+    return alias_osoby
+
+
 def prowizje_importu(
     session: Session, batch: ImportBatch
 ) -> list[tuple[Transakcja, Decimal]]:
@@ -48,16 +65,7 @@ def prowizje_importu(
     Brak stawki, brak daty albo dwie pasujace stawki -> ValueError (z wybierz_stawke).
     """
     stawki = load_stawki_z_bazy(session, batch.towarzystwo_id)
-
-    # stawki sa dopasowywane po aliasie, a transakcja zna osobe:
-    # bierzemy jeden alias osoby w tym TU (load_stawki_z_bazy kopiuje stawke na kazdy alias)
-    alias_osoby: dict[int, str] = {}
-    for a in session.scalars(
-        select(OfwcaAlias)
-        .where(OfwcaAlias.towarzystwo_id == batch.towarzystwo_id)
-        .order_by(OfwcaAlias.alias)
-    ):
-        alias_osoby.setdefault(a.ofwca_id, a.alias)  # pierwszy alfabetycznie
+    alias_osoby = _alias_osoby(session, batch.towarzystwo_id)
 
     transakcje = session.scalars(
         select(Transakcja)
@@ -80,3 +88,48 @@ def sumy_per_ofwca_z_bazy(session: Session, batch: ImportBatch) -> dict[str, Dec
         osoba = t.ofwca.imie_nazwisko
         wyniki[osoba] = wyniki.get(osoba, Decimal(0)) + prowizja
     return wyniki
+
+
+@dataclass(frozen=True)
+class OcenaTransakcji:
+    """Wynik przypisania stawki do jednej transakcji (ekran Do wyjasnienia).
+
+    Dla rodzaj != ofwca (wlascicielka, pracownik): brak stawki, prowizji i problemow.
+    """
+
+    transakcja: Transakcja
+    stawka_id: int | None
+    prowizja: Decimal | None
+    problemy: tuple[str, ...]
+
+
+def ocen_import(session: Session, batch: ImportBatch) -> list[OcenaTransakcji]:
+    """Ocena kazdej transakcji importu; problem ze stawka nie przerywa, tylko trafia do wyniku."""
+    stawki = load_stawki_z_bazy(session, batch.towarzystwo_id)
+    alias_osoby = _alias_osoby(session, batch.towarzystwo_id)
+
+    wynik = []
+    for t in session.scalars(
+        select(Transakcja).where(Transakcja.batch_id == batch.id).order_by(Transakcja.id)
+    ):
+        if t.ofwca.rodzaj != RodzajOfwca.OFWCA:
+            wynik.append(OcenaTransakcji(t, None, None, ()))
+            continue
+        tx = _jako_parsed(t, alias_osoby[t.ofwca_id])
+        try:
+            stawka = wybierz_stawke(tx, stawki)
+        except ProblemStawki as problem:
+            wynik.append(OcenaTransakcji(t, None, None, (problem.problem,)))
+            continue
+        wynik.append(
+            OcenaTransakcji(t, stawka.id, oblicz_prowizje(tx.podstawa, stawka.procent), ())
+        )
+    return wynik
+
+
+def do_wyjasnienia(session: Session) -> list[OcenaTransakcji]:
+    """Transakcje z problemem ze wszystkich importow; najnowszy okres pierwszy."""
+    importy = session.scalars(
+        select(ImportBatch).order_by(ImportBatch.okres.desc(), ImportBatch.id.desc())
+    )
+    return [o for batch in importy for o in ocen_import(session, batch) if o.problemy]

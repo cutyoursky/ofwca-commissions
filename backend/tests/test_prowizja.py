@@ -4,7 +4,13 @@ from decimal import Decimal
 
 import pytest
 from app.parsers.models import ParsedTransaction
-from app.services.prowizja import oblicz_prowizje, wybierz_stawke
+from app.services.prowizja import (
+    BrakDaty,
+    BrakStawki,
+    KilkaStawek,
+    oblicz_prowizje,
+    wybierz_stawke,
+)
 
 BASE_TX = ParsedTransaction(
     nr_polisy="900000001",
@@ -104,3 +110,30 @@ def test_wlascicielka_bez_stawek_rzuca_blad(stawki):
     tx = replace(BASE_TX, ofwca_alias="Właścicielka Demo")
     with pytest.raises(ValueError, match="Brak stawki"):
         wybierz_stawke(tx, stawki)
+
+
+# ---------- rodzaj problemu (ekran Do wyjasnienia) ----------
+
+
+def test_brak_stawki_to_brak_stawki_i_value_error(stawki):
+    tx = replace(BASE_TX, kod_produktu="TK")
+    with pytest.raises(BrakStawki) as blad:
+        wybierz_stawke(tx, stawki)
+    assert isinstance(blad.value, ValueError)
+    assert blad.value.problem == "brak_stawki"
+
+
+def test_brak_daty_to_brak_daty(stawki):
+    tx = replace(BASE_TX, data_sprzedazy=None)
+    with pytest.raises(BrakDaty) as blad:
+        wybierz_stawke(tx, stawki)
+    assert isinstance(blad.value, ValueError)
+    assert blad.value.problem == "brak_daty"
+
+
+def test_dwie_stawki_to_kilka_stawek(stawki):
+    zle_stawki = stawki + [replace(stawki[0], procent=Decimal(10))]
+    with pytest.raises(KilkaStawek) as blad:
+        wybierz_stawke(BASE_TX, zle_stawki)
+    assert isinstance(blad.value, ValueError)
+    assert blad.value.problem == "kilka_stawek"

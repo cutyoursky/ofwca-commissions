@@ -14,7 +14,12 @@
 }
 
 @if (blad(); as komunikat) {
-  <p class="blad" role="alert">{{ komunikat }}</p>
+  <div class="blad" role="alert">
+    <p>{{ komunikat }}</p>
+    @if (brakStawki()) {
+      <a routerLink="/do-wyjasnienia">Zobacz wszystkie transakcje do wyjaśnienia</a>
+    }
+  </div>
 }
 
 @if (podsumowanie(); as p) {

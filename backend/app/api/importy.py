@@ -12,6 +12,7 @@ from app.api.deps import SessionDep
 from app.api.schemas import ImportBatchOut, TransakcjaOut
 from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_zlote
+from app.services.rozliczenie import OcenaTransakcji, ocen_import
 from app.tables import ImportBatch, Towarzystwo, Transakcja
 
 router = APIRouter(prefix="/api/importy")
@@ -108,25 +109,29 @@ def usun(session: SessionDep, import_id: int) -> None:
 
 @router.get("/{import_id}/transakcje")
 def transakcje_importu(session: SessionDep, import_id: int) -> list[TransakcjaOut]:
-    if session.get(ImportBatch, import_id) is None:
+    batch = session.get(ImportBatch, import_id)
+    if batch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie ma takiego importu")
 
-    transakcje = session.scalars(
-        select(Transakcja).where(Transakcja.batch_id == import_id).order_by(Transakcja.id)
+    return [transakcja_out(o) for o in ocen_import(session, batch)]
+
+
+def transakcja_out(ocena: OcenaTransakcji) -> TransakcjaOut:
+    """Transakcja z bazy + wynik przypisania stawki -> odpowiedz API."""
+    t = ocena.transakcja
+    return TransakcjaOut(
+        id=t.id,
+        batch_id=t.batch_id,
+        nr_polisy=t.nr_polisy,
+        produkt_id=t.produkt_id,
+        ofwca_id=t.ofwca_id,
+        data_sprzedazy=t.data_sprzedazy,
+        typ_polisy=t.typ_polisy,
+        czy_ac=t.czy_ac,
+        czy_korekta=t.czy_korekta,
+        podstawa=na_zlote(t.podstawa_grosze),
+        prowizja_tu=na_zlote(t.prowizja_tu_grosze),
+        stawka_id=ocena.stawka_id,
+        prowizja_ofwca=ocena.prowizja,
+        problemy=list(ocena.problemy),
     )
-    return [
-        TransakcjaOut(
-            id=t.id,
-            batch_id=t.batch_id,
-            nr_polisy=t.nr_polisy,
-            produkt_id=t.produkt_id,
-            ofwca_id=t.ofwca_id,
-            data_sprzedazy=t.data_sprzedazy,
-            typ_polisy=t.typ_polisy,
-            czy_ac=t.czy_ac,
-            czy_korekta=t.czy_korekta,
-            podstawa=na_zlote(t.podstawa_grosze),
-            prowizja_tu=na_zlote(t.prowizja_tu_grosze),
-        )
-        for t in transakcje
-    ]

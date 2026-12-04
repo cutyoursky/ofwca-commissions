@@ -55,6 +55,11 @@ export class ApiService {
     return this.http.get<Transakcja[]>(`/api/importy/${importId}/transakcje`);
   }
 
+  /** Transakcje z problemem ze stawka (wszystkie importy, najnowszy okres pierwszy) */
+  doWyjasnienia(): Observable<Transakcja[]> {
+    return this.http.get<Transakcja[]>('/api/do-wyjasnienia');
+  }
+
   podsumowanie(okres: Okres): Observable<PodsumowanieMiesiaca> {
     return this.http.get<PodsumowanieMiesiaca>(`/api/podsumowanie/${okres}`);
   }

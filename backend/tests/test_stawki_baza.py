@@ -57,6 +57,7 @@ def test_stawka_pola_z_wartosciami(session):
     assert wynik[0].data_od == st.data_od
     assert wynik[0].data_do == st.data_do
     assert wynik[0].aneks_ref == st.aneks_ref
+    assert wynik[0].id == st.id
 
 def test_tylko_stawki_i_aliasy_z_tego_tu(session):
     t1 = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
