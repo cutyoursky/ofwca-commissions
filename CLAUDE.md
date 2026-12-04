@@ -8,16 +8,34 @@ z aneksów → noty prowizyjne + podsumowanie marży właścicielki.
 
 Projekt jest jednocześnie **publicznym projektem do portfolio**.
 
-## Tryb pracy (od 2026-12-04, NAJWAŻNIEJSZE)
-- Kod piszesz Ty (Claude Code), także w `parsers/` i `services/`. Igor robi review po każdym kroku.
-- Jeden krok z planu na raz. Po kroku STOP i podsumowanie: zmienione pliki,
-  nowe testy (nazwy), wynik `pytest -v`, wyjaśnienie kroku w 5 zdaniach.
-- TDD: najpierw czerwony test, potem kod. Test zielony od razu → sprawdź,
-  że potrafi zawieść (zepsuj, czerwony, przywróć, `pytest -v` jeszcze raz).
+## Historia i podział pracy
+- Etap 1 i etap 2 do importu raportu (parser UNIQA, silnik stawek, model bazy, seed)
+  Igor napisał samodzielnie; Claude Code robił review i wyjaśniał (commity do 2026-12-01).
+- Od 2026-12-04 Claude Code implementuje kolejne kroki; Igor projektuje (plan, reguły
+  biznesowe, kontrakt `docs/models.ts`), akceptuje plan i robi review każdego kroku.
+- Od 2026-12-04 (później) Claude Code pracuje samodzielnie: sam planuje i wykonuje kroki
+  etapu na gałęzi; Igor robi review i merge pull requesta na koniec etapu.
+
+## Tryb pracy (NAJWAŻNIEJSZE)
+- Pracujesz samodzielnie na gałęzi `etap-N-<temat>` (nigdy bezpośrednio na `main`),
+  także w `parsers/` i `services/`.
+- Sam planujesz kroki: plan etapu w `docs/plan-etap-N.md` (kroki, pliki, decyzje),
+  odhaczasz kroki w trakcie. Źródło zadań: GitHub Issues + ten plan.
+- Każdy krok: TDD (najpierw czerwony test, potem kod; test zielony od razu → sprawdź,
+  że potrafi zawieść) → `pytest -v` zielony → commit na gałęzi. Jeden krok = jeden commit,
+  `git add` konkretnych plików, nigdy `git add .`. Nie przerywasz po kroku, idziesz dalej.
 - Testy pojedynczych pól, nie tylko liczby elementów.
-- Nie commituj bez polecenia "commituj". `git add` konkretnych plików,
-  nigdy `git add .`. Jeden krok = jeden commit.
-- Nie dodawaj zależności ani technologii spoza bieżącego etapu bez pytania.
+- Koniec etapu (albo większej części): `git push` gałęzi i pull request do `main`.
+  Opis PR: lista kroków (zmienione pliki, nowe testy), wynik testów i sekcja
+  „Co warto zrozumieć” (najważniejsze decyzje i miejsca w kodzie dla Igora).
+  Nie mergujesz sam.
+- ZATRZYMAJ SIĘ i zapytaj tylko gdy:
+  - potrzebna jest decyzja biznesowa, której nie rozstrzygają „Reguły biznesowe”,
+  - trzeba zmienić `docs/models.ts`,
+  - potrzebny jest prawdziwy plik albo format raportu TU,
+  - trzeba dodać zależność lub technologię spoza bieżącego etapu.
+  Pytanie zbierz razem z kontekstem i propozycją rozwiązania; jeśli się da,
+  rób w międzyczasie inne, niezależne kroki.
 - Nie zmieniaj `docs/models.ts` bez wyraźnej prośby – to kontrakt danych.
 - Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty, `alembic` i API z folderu
   `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`,
@@ -30,18 +48,11 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 4. **Angular + Angular Material** – ekrany: Import, Do wyjaśnienia, Stawki, Rozliczenie, Noty
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **3** – kod gotowy (słowniki, importy z uploadem, podsumowanie miesiąca).
-Otwarte przed etapem 4: Igor uruchamia krok 7 etapu 2 na prawdziwym raporcie
-(`porownaj_baza_csv` musi dać „WYNIK: zgodne”) i sprawdza API na swojej bazie.
-Pola oznaczone w `docs/models.ts` jako PÓŹNIEJ (statusy, problemy transakcji, zatwierdzanie
-rozliczeń) wymagają decyzji, w którym etapie je robimy.
-Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed ✅, 5 import raportu ✅,
-6 rozliczenie z bazy ✅, 7 porównanie baza = CSV (skrypt ✅, przebieg na prawdziwym raporcie – Igor),
-8 Alembic ✅.
+Aktualny etap: **3** – kod gotowy. Otwarte zadania: GitHub Issues.
 
 ## Twarde zasady – DANE WRAŻLIWE
-- NIGDY nie otwieraj plików z `Desktop\ofwca-data` (prawdziwe raporty, `osoby.csv`,
-  `stawki.csv`, `app.db`). Kroki na prawdziwych danych uruchamia Igor.
+- NIGDY nie otwieraj plików z folderu danych poza repo (ścieżka z `.env`: prawdziwe raporty,
+  `osoby.csv`, `stawki.csv`, `app.db`). Kroki na prawdziwych danych uruchamia Igor.
 - NIGDY nie umieszczaj w kodzie, testach, seedach ani commitach: prawdziwych nazwisk,
   numerów polis, stawek prowizyjnych, PESEL, kwot z prawdziwych raportów
 - Prawdziwe dane żyją wyłącznie poza repo (ścieżki z `.env`)
