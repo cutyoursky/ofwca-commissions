@@ -8,7 +8,15 @@ from app.parsers.models import ParsedTransaction
 from app.services.kwoty import na_zlote
 from app.services.prowizja import ProblemStawki, oblicz_prowizje, wybierz_stawke
 from app.services.stawki import Stawka, load_stawki_z_bazy
-from app.tables import ImportBatch, Ofwca, OfwcaAlias, RodzajOfwca, Transakcja
+from app.tables import (
+    ImportBatch,
+    Ofwca,
+    OfwcaAlias,
+    RodzajOfwca,
+    Transakcja,
+    ZatwierdzonaProwizja,
+    Zatwierdzenie,
+)
 
 
 def sumy_per_ofwca(
@@ -57,13 +65,38 @@ def _alias_osoby(session: Session, towarzystwo_id: int) -> dict[int, str]:
     return alias_osoby
 
 
+def _zamrozone(session: Session, batch: ImportBatch) -> dict[int, ZatwierdzonaProwizja] | None:
+    """Okres importu zatwierdzony -> zapisane prowizje (transakcja_id -> zapis); szkic -> None."""
+    zatwierdzony = session.scalars(
+        select(Zatwierdzenie.id).where(Zatwierdzenie.okres == batch.okres)
+    ).first()
+    if zatwierdzony is None:
+        return None
+    return {
+        z.transakcja_id: z
+        for z in session.scalars(
+            select(ZatwierdzonaProwizja)
+            .join(ZatwierdzonaProwizja.transakcja)
+            .where(Transakcja.batch_id == batch.id)
+        )
+    }
+
+
 def prowizje_importu(
     session: Session, batch: ImportBatch
 ) -> list[tuple[Transakcja, Decimal]]:
     """Prowizja OFWCA dla kazdej transakcji importu; tylko osoby z rodzaj = ofwca.
 
     Brak stawki, brak daty albo dwie pasujace stawki -> ValueError (z wybierz_stawke).
+    Okres zatwierdzony -> prowizje zapisane przy zatwierdzeniu (stawki nie sa czytane).
     """
+    zamrozone = _zamrozone(session, batch)
+    if zamrozone is not None:
+        return [
+            (z.transakcja, na_zlote(z.prowizja_grosze))
+            for z in sorted(zamrozone.values(), key=lambda z: z.transakcja_id)
+        ]
+
     stawki = load_stawki_z_bazy(session, batch.towarzystwo_id)
     alias_osoby = _alias_osoby(session, batch.towarzystwo_id)
 
@@ -104,14 +137,29 @@ class OcenaTransakcji:
 
 
 def ocen_import(session: Session, batch: ImportBatch) -> list[OcenaTransakcji]:
-    """Ocena kazdej transakcji importu; problem ze stawka nie przerywa, tylko trafia do wyniku."""
+    """Ocena kazdej transakcji importu; problem ze stawka nie przerywa, tylko trafia do wyniku.
+
+    Okres zatwierdzony -> stawka i prowizja zapisane przy zatwierdzeniu, bez problemow.
+    """
+    transakcje = session.scalars(
+        select(Transakcja).where(Transakcja.batch_id == batch.id).order_by(Transakcja.id)
+    )
+    zamrozone = _zamrozone(session, batch)
+    if zamrozone is not None:
+        wynik = []
+        for t in transakcje:
+            z = zamrozone.get(t.id)
+            if z is None:  # osoba spoza OFWCA
+                wynik.append(OcenaTransakcji(t, None, None, ()))
+            else:
+                wynik.append(OcenaTransakcji(t, z.stawka_id, na_zlote(z.prowizja_grosze), ()))
+        return wynik
+
     stawki = load_stawki_z_bazy(session, batch.towarzystwo_id)
     alias_osoby = _alias_osoby(session, batch.towarzystwo_id)
 
     wynik = []
-    for t in session.scalars(
-        select(Transakcja).where(Transakcja.batch_id == batch.id).order_by(Transakcja.id)
-    ):
+    for t in transakcje:
         if t.ofwca.rodzaj != RodzajOfwca.OFWCA:
             wynik.append(OcenaTransakcji(t, None, None, ()))
             continue

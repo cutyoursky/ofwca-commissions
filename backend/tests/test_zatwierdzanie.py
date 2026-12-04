@@ -4,6 +4,8 @@ from decimal import Decimal
 import pytest
 from app.services.importer import importuj_raport
 from app.services.kwoty import na_zlote
+from app.services.podsumowanie import podsumowanie_okresu
+from app.services.rozliczenie import do_wyjasnienia, ocen_import
 from app.services.zatwierdzanie import (
     _transakcje,
     OkresZatwierdzony,
@@ -12,7 +14,14 @@ from app.services.zatwierdzanie import (
     zatwierdz,
     zatwierdzenie_okresu,
 )
-from app.tables import Ofwca, Produkt, Transakcja, ZatwierdzonaProwizja, Zatwierdzenie
+from app.tables import (
+    Ofwca,
+    Produkt,
+    StawkaTable,
+    Transakcja,
+    ZatwierdzonaProwizja,
+    Zatwierdzenie,
+)
 from sqlalchemy import select
 
 SIERPIEN = date(2026, 8, 1)
@@ -128,3 +137,70 @@ def test_odmiana_transakcji():
     assert [_transakcje(n) for n in (1, 2, 5, 12, 22, 25)] == [
         "1 transakcja", "2 transakcje", "5 transakcji", "12 transakcji", "22 transakcje", "25 transakcji",
     ]
+
+
+# ---------- zamrozenie: zatwierdzony okres liczy sie z zapisanych kwot ----------
+
+
+def _zmien_stawki_jana(session):
+    """Wszystkie stawki Jana od 2027 - na zywo jego transakcje z 2026 nie maja stawki."""
+    jan = session.scalars(select(Ofwca).where(Ofwca.imie_nazwisko == "Jan Testowy")).one()
+    for s in session.scalars(select(StawkaTable).where(StawkaTable.ofwca_id == jan.id)):
+        s.data_od, s.data_do = date(2027, 1, 1), None
+    session.commit()
+
+
+def _podwoj_stawki(session):
+    for s in session.scalars(select(StawkaTable)):
+        s.procent_setne *= 2
+    session.commit()
+
+
+def test_zatwierdzone_podsumowanie_nie_zmienia_sie_po_zmianie_stawek(po_imporcie):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+
+    _podwoj_stawki(session)
+
+    wynik = podsumowanie_okresu(session, SIERPIEN)
+    assert wynik.wyplaty_ofwca == Decimal("603.50")
+    assert {r.ofwca_nazwa: r.kwota for r in wynik.rozliczenia} == {
+        "Anna Przykładowa": Decimal("234.50"),
+        "Jan Testowy": Decimal("369.00"),
+    }
+
+
+def test_zatwierdzona_ocena_transakcji_z_zapisanej_prowizji(po_imporcie):
+    session, batch = po_imporcie
+    przed = {o.transakcja.id: (o.stawka_id, o.prowizja) for o in ocen_import(session, batch)}
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+
+    _podwoj_stawki(session)
+
+    po = {o.transakcja.id: (o.stawka_id, o.prowizja) for o in ocen_import(session, batch)}
+    assert po == przed
+
+
+def test_zatwierdzony_okres_bez_problemow_mimo_zmiany_stawek(po_imporcie):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+
+    _zmien_stawki_jana(session)
+
+    assert do_wyjasnienia(session) == []
+    assert podsumowanie_okresu(session, SIERPIEN).wyplaty_ofwca == Decimal("603.50")
+
+
+def test_po_cofnieciu_znow_na_biezaco(po_imporcie):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+    _podwoj_stawki(session)
+
+    cofnij_zatwierdzenie(session, SIERPIEN)
+    session.commit()
+
+    assert podsumowanie_okresu(session, SIERPIEN).wyplaty_ofwca == Decimal("1207.00")
