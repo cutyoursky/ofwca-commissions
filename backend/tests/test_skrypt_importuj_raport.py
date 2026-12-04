@@ -1,31 +1,11 @@
-from pathlib import Path
-
 import pytest
-from app.db import Base, make_engine
-from app.services.seed import seed_osoby
+from app.db import make_engine
 from app.tables import ImportBatch, Transakcja
 from scripts import importuj_raport
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-FIXTURES = Path(__file__).parent / "fixtures"
 RAPORT = "uniqa_panel_agenta_sample.xlsx"
-
-
-@pytest.fixture
-def baza_url(tmp_path, monkeypatch):
-    """Baza w pliku tymczasowym z osobami z fixture; zmienne srodowiska jak w .env."""
-    url = f"sqlite:///{(tmp_path / 'app.db').as_posix()}"
-    engine = make_engine(url)
-    Base.metadata.create_all(engine)
-    with Session(engine) as s:
-        seed_osoby(s, FIXTURES / "osoby_sample.csv")
-        s.commit()
-    engine.dispose()
-
-    monkeypatch.setenv("DATA_DIR", str(FIXTURES))
-    monkeypatch.setenv("DATABASE_URL", url)
-    return url
 
 
 def _uruchom(monkeypatch, *argumenty):

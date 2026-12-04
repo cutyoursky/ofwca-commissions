@@ -50,3 +50,20 @@ def baza_osoby(session):
     seed_osoby(session, OSOBY_FIXTURE)
     session.commit()
     return session
+
+
+@pytest.fixture
+def baza_url(tmp_path, monkeypatch):
+    """Baza w pliku tymczasowym z osobami i stawkami z fixture; zmienne srodowiska jak w .env."""
+    url = f"sqlite:///{(tmp_path / 'app.db').as_posix()}"
+    engine = make_engine(url)
+    Base.metadata.create_all(engine)
+    with Session(engine) as s:
+        seed_osoby(s, OSOBY_FIXTURE)
+        seed_stawki(s, FIXTURE, "UNIQA")
+        s.commit()
+    engine.dispose()
+
+    monkeypatch.setenv("DATA_DIR", str(UNIQA_FIXTURE.parent))
+    monkeypatch.setenv("DATABASE_URL", url)
+    return url
