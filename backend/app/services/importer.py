@@ -9,10 +9,15 @@ from app.services.kwoty import na_grosze
 from app.tables import ImportBatch, OfwcaAlias, Produkt, Towarzystwo, Transakcja
 
 
+def hash_pliku(path: Path) -> str:
+    """Odcisk zawartosci pliku (SHA-256): ten sam plik = ten sam hash."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
     tu = session.scalars(select(Towarzystwo).where(Towarzystwo.nazwa == nazwa_tu)).one()
     raport = parse(path)
-    plik_hash = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    plik_hash = hash_pliku(path)
     if (
         session.scalars(
             select(ImportBatch).where(ImportBatch.plik_hash == plik_hash)
