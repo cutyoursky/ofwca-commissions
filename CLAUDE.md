@@ -19,18 +19,22 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
   nigdy `git add .`. Jeden krok = jeden commit.
 - Nie dodawaj zależności ani technologii spoza bieżącego etapu bez pytania.
 - Nie zmieniaj `docs/models.ts` bez wyraźnej prośby – to kontrakt danych.
-- Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty i `alembic` z folderu
-  `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`).
+- Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty, `alembic` i API z folderu
+  `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`,
+  `uvicorn app.api.main:create_app --factory --reload` -> http://127.0.0.1:8000/docs).
 
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
-2. **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
-3. **FastAPI** – endpointy wg `docs/models.ts`
+2. ✅ (kod) **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
+3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.3)
 4. **Angular + Angular Material** – ekrany: Import, Do wyjaśnienia, Stawki, Rozliczenie, Noty
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **2** – kod gotowy; do zamknięcia: Igor uruchamia krok 7 na prawdziwym raporcie
-(`porownaj_baza_csv` musi dać „WYNIK: zgodne”). Potem etap 3.
+Aktualny etap: **3** – kod gotowy (słowniki, importy z uploadem, podsumowanie miesiąca).
+Otwarte przed etapem 4: Igor uruchamia krok 7 etapu 2 na prawdziwym raporcie
+(`porownaj_baza_csv` musi dać „WYNIK: zgodne”) i sprawdza API na swojej bazie.
+Pola oznaczone w `docs/models.ts` jako PÓŹNIEJ (statusy, problemy transakcji, zatwierdzanie
+rozliczeń) wymagają decyzji, w którym etapie je robimy.
 Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed ✅, 5 import raportu ✅,
 6 rozliczenie z bazy ✅, 7 porównanie baza = CSV (skrypt ✅, przebieg na prawdziwym raporcie – Igor),
 8 Alembic ✅.
@@ -72,13 +76,20 @@ Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed �
 - Schemat bazy tylko przez Alembic: zmiana `tables.py` = nowa migracja
   (`alembic revision --autogenerate -m "..."`, przejrzeć plik); `test_migracje.py` pilnuje zgodności.
   Skrypty nie robią `create_all` (wyjątek: fixture testów)
+- API (`app/api/`): routery tylko tłumaczą HTTP <-> serwisy; logika zostaje w `services/`.
+  Schematy w `app/api/schemas.py` = typy z `docs/models.ts` (zmiana jednego = zmiana drugiego).
+  Kwoty w JSON jako liczby (Decimal -> float dopiero przy wysyłce), okres jako 'YYYY-MM'.
+  Błędy: 404 brak obiektu, 409 ten sam plik, 422 kontrole importu / brak stawki / zły okres,
+  zawsze `{detail: "komunikat po polsku"}`
 
 ## Struktura
 ```
 backend/app/db.py, tables.py        baza: silnik, tabele
 backend/alembic.ini, migrations/    migracje schematu (Alembic)
+backend/app/api/                    FastAPI: main.py (create_app), deps, schemas, routery
 backend/app/parsers/                parsery raportów TU + models.py
-backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer, porownanie
+backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer,
+                                    porownanie, podsumowanie
 backend/scripts/                    skrypty uruchamiane lokalnie przez Igora
 backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe
