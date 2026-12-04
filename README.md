@@ -10,7 +10,8 @@ z aneksów do umów. Aplikacja:
 2. **dobiera stawkę** dla każdej transakcji (OFWCA × produkt × typ polisy × AC, wg daty sprzedaży),
 3. **liczy prowizję** OFWCA i **marżę agencji** za miesiąc; transakcje, dla których nie da się
    jednoznacznie dobrać stawki, trafiają na ekran **Do wyjaśnienia** (program nie zgaduje),
-4. **wystawia noty prowizyjne** do druku / PDF,
+4. **wystawia noty prowizyjne** do druku / PDF i pozwala **zatwierdzić miesiąc** – kwoty zostają
+   zamrożone, późniejsza zmiana stawek ich nie zmienia,
 5. pozwala **prowadzić stawki z aneksów** (dodawanie, zmiana, zamykanie datą) – z kontrolą,
    że stawki tej samej osoby i produktu się nie nakładają.
 
@@ -59,7 +60,7 @@ DATA_DIR=...           # folder z osoby.csv, stawki.csv i raportami
 DATABASE_URL=sqlite:///...app.db
 ```
 
-Z folderu `backend`: `alembic upgrade head`, `python -m scripts.seed_baza`, potem
+Z folderu `backend`: `alembic upgrade head` (także po każdej aktualizacji kodu), `python -m scripts.seed_baza`, potem
 `uvicorn app.api.main:create_app --factory --reload`.
 
 ## Testy

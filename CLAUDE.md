@@ -48,9 +48,9 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
 2. ✅ (kod) **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
-3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.5)
+3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.6)
 4. ✅ (kod) **Angular + Angular Material** – ekrany: Import, Transakcje, Do wyjaśnienia,
-   Stawki (z edycją), Rozliczenie, Nota
+   Stawki (z edycją), Rozliczenie (z zatwierdzaniem), Nota
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
 Aktualny etap: **4** – kod gotowy (plan i otwarte tematy: `docs/plan-etap-4.md`).
@@ -83,7 +83,11 @@ Otwarte zadania: GitHub Issues.
   ale nie listy transakcji: `ocen_import` zwraca problem przy transakcji -> ekran „Do wyjaśnienia”
 - Stawki jednej osoby i produktu nie mogą się nakładać (wspólny typ polisy, AC i choć jeden dzień)
   – zapis przez API odrzucany (422); nowy aneks = zamknij starą stawkę datą „do”, dodaj nową
-- Zatwierdzone rozliczenie jest zamrożone – zmiana stawek go nie przelicza
+- Zatwierdzone rozliczenie jest zamrożone – zmiana stawek go nie przelicza: przy zatwierdzeniu
+  prowizja każdej transakcji OFWCA trafia do `zatwierdzona_prowizja`, a zatwierdzony okres liczy się
+  z niej (`rozliczenie._zamrozone`). Status dotyczy całego miesiąca. Zatwierdzić można tylko miesiąc
+  bez „Do wyjaśnienia” (422); zatwierdzenie można cofnąć. W zatwierdzonym okresie nie wolno dodać
+  ani usunąć importu, a stawki użytej w rozliczeniu – usunąć (`OkresZatwierdzony` -> 409)
 
 ## Zasady techniczne
 - Kwoty w Pythonie: `Decimal` + `quantize(Decimal('0.01'), ROUND_HALF_UP)`; nigdy float ani `round()`
@@ -100,7 +104,8 @@ Otwarte zadania: GitHub Issues.
 - API (`app/api/`): routery tylko tłumaczą HTTP <-> serwisy; logika zostaje w `services/`.
   Schematy w `app/api/schemas.py` = typy z `docs/models.ts` (zmiana jednego = zmiana drugiego).
   Kwoty w JSON jako liczby (Decimal -> float dopiero przy wysyłce), okres jako 'YYYY-MM'.
-  Błędy: 404 brak obiektu, 409 ten sam plik, 422 kontrole importu / brak stawki / zły okres,
+  Błędy: 404 brak obiektu, 409 ten sam plik / zmiana w zatwierdzonym okresie,
+  422 kontrole importu / brak stawki / zły okres / błędne dane,
   zawsze `{detail: "komunikat po polsku"}`
 - Frontend: komponenty standalone, sygnały, OnPush; HTTP tylko przez `ApiService`
   (`src/app/api/api.ts`), błędy przez `komunikatBledu`. `src/app/api/models.ts` = kopia
@@ -114,7 +119,7 @@ backend/alembic.ini, migrations/    migracje schematu (Alembic)
 backend/app/api/                    FastAPI: main.py (create_app), deps, schemas, routery
 backend/app/parsers/                parsery raportów TU + models.py
 backend/app/services/               stawki, stawki_edycja, prowizja, rozliczenie, seed, kwoty,
-                                    importer, porownanie, podsumowanie
+                                    importer, porownanie, podsumowanie, zatwierdzanie
 backend/scripts/                    skrypty uruchamiane lokalnie przez Igora; demo.py (fixture)
 backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe

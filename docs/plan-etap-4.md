@@ -45,17 +45,29 @@ chyba że Igor zdecyduje inaczej – patrz „Pytania”).
 - [x] 21. Ekran Stawki: dodawanie, zmiana, usuwanie
 - [x] 22. Do wyjaśnienia: „Dodaj stawkę” z wypełnionym formularzem, link do stawek przy nakładaniu;
   filtr stawek z adresu
-- [ ] 23. Pull request do `main`
+- [x] 23. Pull request do `main` (#5, zmergowany)
 
 Decyzja (do potwierdzenia przez Igora): stawki **nie mogą się nakładać** (ta sama osoba i produkt,
 wspólny typ polisy, AC i choć jeden dzień) – backend odrzuca zapis (422). Nowy aneks = najpierw
 zamknij starą stawkę datą „do”. Wynika z reguły „dwie pasujące stawki → błąd”, ale łapie błąd
 przy wpisywaniu, a nie dopiero przy rozliczeniu. Stawki z seedu CSV nie są tak sprawdzane.
 
+## Część 4 – zatwierdzanie rozliczeń (gałąź `etap-4-zatwierdzanie`)
+Decyzje Igora: zatwierdzenie można cofnąć; zatwierdzony miesiąc blokuje dodawanie i usuwanie
+importów; nie można zatwierdzić miesiąca z transakcjami „Do wyjaśnienia”.
+Moje decyzje (do potwierdzenia): status dotyczy całego miesiąca (nie pojedynczej noty); stawki
+użytej w zatwierdzonym rozliczeniu nie można usunąć (można ją zmienić lub zamknąć datą „do”).
+- [x] 24. Tabele `zatwierdzenie`, `zatwierdzona_prowizja` + migracja
+- [x] 25. Serwis `zatwierdzanie`: zatwierdź (zapis prowizji każdej transakcji OFWCA), cofnij
+- [x] 26. Zatwierdzony okres liczony z zapisanych prowizji (podsumowanie, transakcje, do wyjaśnienia)
+- [x] 27. Blokady 409: import i usunięcie importu w zatwierdzonym okresie, usunięcie użytej stawki
+- [x] 28. Kontrakt v0.6 + API: status, POST / DELETE `/api/podsumowanie/{okres}/zatwierdzenie`
+- [x] 29. Frontend: status miesiąca, Zatwierdź / Cofnij, status na nocie
+- [ ] 30. Pull request do `main`; u Igora: `alembic upgrade head` (nowa migracja)
+
 ## Poza zakresem (wymaga decyzji Igora)
 - Nota z listą transakcji OFWCA – dane już są (`prowizjaOfwca` per transakcja), brak endpointu
   „transakcje OFWCA za okres”.
-- Zatwierdzanie (zamrażanie) rozliczeń.
 
 ## Pytania do Igora
 1. ~~DELETE w kontrakcie~~ – tak (v0.4).
