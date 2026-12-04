@@ -39,11 +39,19 @@ const PODSUMOWANIE: PodsumowanieMiesiaca = {
   ],
 };
 
+const ZATWIERDZONE: PodsumowanieMiesiaca = {
+  ...PODSUMOWANIE,
+  status: 'zatwierdzone',
+  dataZatwierdzenia: '2026-09-05',
+};
+
 function mockApi() {
   return {
     // dwa importy za sierpien (dwa TU) i jeden za lipiec; API: najnowszy okres pierwszy
     importy: vi.fn(() => of([batch(3, '2026-08'), batch(2, '2026-08'), batch(1, '2026-07')])),
     podsumowanie: vi.fn(() => of(PODSUMOWANIE)),
+    zatwierdz: vi.fn(() => of(ZATWIERDZONE)),
+    cofnijZatwierdzenie: vi.fn(() => of(undefined)),
   };
 }
 
@@ -139,5 +147,68 @@ describe('EkranRozliczenie', () => {
     const { el } = await utworz(api);
     expect(api.podsumowanie).not.toHaveBeenCalled();
     expect(tekst(el.querySelector('.pusto'))).toContain('Brak importów');
+  });
+
+  it('szkic: status i przycisk Zatwierdz, bez Cofnij', async () => {
+    const { el } = await utworz();
+    expect(tekst(el.querySelector('.status'))).toBe('Szkic – kwoty liczone na bieżąco ze stawek');
+    expect(el.querySelector('button.zatwierdz')).not.toBeNull();
+    expect(el.querySelector('button.cofnij')).toBeNull();
+  });
+
+  it('zatwierdzone: status z data i przycisk Cofnij, bez Zatwierdz', async () => {
+    const api = mockApi();
+    api.podsumowanie = vi.fn(() => of(ZATWIERDZONE));
+    const { el } = await utworz(api);
+    expect(tekst(el.querySelector('.status'))).toBe('Zatwierdzone 2026-09-05 – kwoty zamrożone');
+    expect(el.querySelector('button.cofnij')).not.toBeNull();
+    expect(el.querySelector('button.zatwierdz')).toBeNull();
+  });
+
+  it('zatwierdz po potwierdzeniu: POST i nowy stan z odpowiedzi', async () => {
+    const { fixture, api } = await utworz();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.componentInstance['zatwierdz']();
+
+    expect(api.zatwierdz).toHaveBeenCalledWith('2026-08');
+    expect(fixture.componentInstance['podsumowanie']()?.status).toBe('zatwierdzone');
+  });
+
+  it('zatwierdz anulowane: nic sie nie dzieje', async () => {
+    const { fixture, api } = await utworz();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fixture.componentInstance['zatwierdz']();
+    expect(api.zatwierdz).not.toHaveBeenCalled();
+  });
+
+  it('zatwierdz z problemami (422): komunikat, link do Do wyjasnienia', async () => {
+    const api = mockApi();
+    api.zatwierdz = vi.fn(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({ status: 422, error: { detail: '1 transakcja do wyjaśnienia' } }),
+      ),
+    );
+    const { fixture, el } = await utworz(api);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.componentInstance['zatwierdz']();
+    fixture.detectChanges();
+
+    expect(tekst(el.querySelector('.blad p'))).toBe('1 transakcja do wyjaśnienia');
+    expect(el.querySelector('.blad a')?.getAttribute('href')).toBe('/do-wyjasnienia');
+  });
+
+  it('cofnij po potwierdzeniu: DELETE i ponowne pobranie podsumowania', async () => {
+    const api = mockApi();
+    api.podsumowanie = vi.fn(() => of(ZATWIERDZONE));
+    const { fixture } = await utworz(api);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.componentInstance['cofnij']();
+
+    expect(api.cofnijZatwierdzenie).toHaveBeenCalledWith('2026-08');
+    expect(api.podsumowanie).toHaveBeenCalledTimes(2);
   });
 });

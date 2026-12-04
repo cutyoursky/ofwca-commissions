@@ -90,4 +90,20 @@ describe('EkranNota', () => {
     const { el } = await utworz(api);
     expect(tekst(el.querySelector('.blad'))).toBe('Brak stawki');
   });
+
+  it('szkic: nota informuje, ze kwota moze sie zmienic', async () => {
+    const { el } = await utworz();
+    expect(tekst(el.querySelector('.nota .status-noty'))).toBe(
+      'Szkic – rozliczenie niezatwierdzone, kwota może się jeszcze zmienić',
+    );
+  });
+
+  it('zatwierdzone: nota z data zatwierdzenia', async () => {
+    const api = mockApi();
+    api.podsumowanie = vi.fn(() =>
+      of({ ...PODSUMOWANIE, status: 'zatwierdzone' as const, dataZatwierdzenia: '2026-09-05' }),
+    );
+    const { el } = await utworz(api);
+    expect(tekst(el.querySelector('.nota .status-noty'))).toBe('Rozliczenie zatwierdzone 2026-09-05');
+  });
 });

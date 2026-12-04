@@ -23,6 +23,20 @@
 }
 
 @if (podsumowanie(); as p) {
+  <section class="pasek-statusu" [class.zatwierdzone]="p.status === 'zatwierdzone'">
+    @if (p.status === 'zatwierdzone') {
+      <span class="status">Zatwierdzone {{ p.dataZatwierdzenia }} – kwoty zamrożone</span>
+      <button mat-stroked-button type="button" class="cofnij" (click)="cofnij()">
+        Cofnij zatwierdzenie
+      </button>
+    } @else {
+      <span class="status">Szkic – kwoty liczone na bieżąco ze stawek</span>
+      <button mat-flat-button type="button" class="zatwierdz" (click)="zatwierdz()">
+        Zatwierdź rozliczenie
+      </button>
+    }
+  </section>
+
   <section class="kafelki">
     <mat-card class="kafelek" appearance="outlined">
       <span class="etykieta">Prowizja od TU</span>

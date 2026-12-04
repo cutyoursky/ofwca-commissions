@@ -17,6 +17,15 @@
   <article class="nota">
     <h1>Nota prowizyjna – {{ okresSlownie() }}</h1>
     <p class="wystawiono">Data wystawienia: {{ dataWystawienia }}</p>
+    @if (podsumowanie(); as p) {
+      <p class="status-noty" [class.szkic]="p.status === 'szkic'">
+        @if (p.status === 'zatwierdzone') {
+          Rozliczenie zatwierdzone {{ p.dataZatwierdzenia }}
+        } @else {
+          Szkic – rozliczenie niezatwierdzone, kwota może się jeszcze zmienić
+        }
+      </p>
+    }
 
     <p>Dla:</p>
     <p class="odbiorca">{{ r.ofwcaNazwa }}</p>

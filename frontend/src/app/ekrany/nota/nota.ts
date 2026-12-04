@@ -11,7 +11,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { ApiService, komunikatBledu } from '../../api/api';
-import { Okres, Rozliczenie } from '../../api/models';
+import { Okres, PodsumowanieMiesiaca, Rozliczenie } from '../../api/models';
 import { KwotaPipe, formatujOkres } from '../../wspolne/format';
 
 /** Nota prowizyjna jednej OFWCA za okres – widok do druku (przegladarka: Zapisz jako PDF). */
@@ -30,6 +30,7 @@ export class EkranNota implements OnInit {
   readonly ofwcaId = input.required<string>();
 
   protected readonly rozliczenie = signal<Rozliczenie | null>(null);
+  protected readonly podsumowanie = signal<PodsumowanieMiesiaca | null>(null);
   protected readonly blad = signal<string | null>(null);
   protected readonly okresSlownie = computed(() => formatujOkres(this.okres()));
   protected readonly dataWystawienia = new Date().toLocaleDateString('pl-PL');
@@ -38,6 +39,7 @@ export class EkranNota implements OnInit {
     const id = Number(this.ofwcaId());
     this.api.podsumowanie(this.okres()).subscribe({
       next: (p) => {
+        this.podsumowanie.set(p);
         const nota = p.rozliczenia.find((r) => r.ofwcaId === id) ?? null;
         this.rozliczenie.set(nota);
         if (!nota) {

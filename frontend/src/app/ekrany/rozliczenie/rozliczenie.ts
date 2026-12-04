@@ -68,6 +68,50 @@ export class EkranRozliczenie implements OnInit {
     });
   }
 
+  protected zatwierdz(): void {
+    const okres = this.wybranyOkres();
+    if (
+      !okres ||
+      !window.confirm(
+        `Zatwierdzić rozliczenie za ${okres}?
+` +
+          'Kwoty zostaną zamrożone; importów za ten miesiąc nie będzie można dodać ani usunąć.',
+      )
+    ) {
+      return;
+    }
+    this.blad.set(null);
+    this.brakStawki.set(false);
+    this.api.zatwierdz(okres).subscribe({
+      next: (p) => this.podsumowanie.set(p),
+      error: (e) => this.pokazBlad(e),
+    });
+  }
+
+  protected cofnij(): void {
+    const okres = this.wybranyOkres();
+    if (
+      !okres ||
+      !window.confirm(
+        `Cofnąć zatwierdzenie rozliczenia za ${okres}?
+` +
+          'Kwoty znów będą liczone na bieżąco ze stawek i mogą się zmienić.',
+      )
+    ) {
+      return;
+    }
+    this.blad.set(null);
+    this.api.cofnijZatwierdzenie(okres).subscribe({
+      next: () => this.wybierzOkres(okres),
+      error: (e) => this.pokazBlad(e),
+    });
+  }
+
+  private pokazBlad(e: unknown): void {
+    this.blad.set(komunikatBledu(e));
+    this.brakStawki.set(e instanceof HttpErrorResponse && e.status === 422);
+  }
+
   protected wybierzOkres(okres: Okres): void {
     this.wybranyOkres.set(okres);
     this.podsumowanie.set(null);
@@ -75,10 +119,7 @@ export class EkranRozliczenie implements OnInit {
     this.brakStawki.set(false);
     this.api.podsumowanie(okres).subscribe({
       next: (p) => this.podsumowanie.set(p),
-      error: (e) => {
-        this.blad.set(komunikatBledu(e));
-        this.brakStawki.set(e instanceof HttpErrorResponse && e.status === 422);
-      },
+      error: (e) => this.pokazBlad(e),
     });
   }
 }

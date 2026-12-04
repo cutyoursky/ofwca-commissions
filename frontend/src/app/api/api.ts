@@ -76,6 +76,15 @@ export class ApiService {
   podsumowanie(okres: Okres): Observable<PodsumowanieMiesiaca> {
     return this.http.get<PodsumowanieMiesiaca>(`/api/podsumowanie/${okres}`);
   }
+
+  /** Zamraza rozliczenie miesiaca; zwraca podsumowanie ze statusem 'zatwierdzone'. */
+  zatwierdz(okres: Okres): Observable<PodsumowanieMiesiaca> {
+    return this.http.post<PodsumowanieMiesiaca>(`/api/podsumowanie/${okres}/zatwierdzenie`, null);
+  }
+
+  cofnijZatwierdzenie(okres: Okres): Observable<void> {
+    return this.http.delete<void>(`/api/podsumowanie/${okres}/zatwierdzenie`);
+  }
 }
 
 function parametry(wartosci: Record<string, number | undefined>): HttpParams {

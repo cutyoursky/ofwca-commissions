@@ -115,6 +115,18 @@ describe('ApiService', () => {
     http.expectOne({ method: 'GET', url: '/api/do-wyjasnienia' }).flush([]);
   });
 
+  it('zatwierdz: POST /api/podsumowanie/{okres}/zatwierdzenie', () => {
+    api.zatwierdz('2026-08').subscribe();
+    http.expectOne({ method: 'POST', url: '/api/podsumowanie/2026-08/zatwierdzenie' }).flush({});
+  });
+
+  it('cofnijZatwierdzenie: DELETE /api/podsumowanie/{okres}/zatwierdzenie', () => {
+    api.cofnijZatwierdzenie('2026-08').subscribe();
+    http
+      .expectOne({ method: 'DELETE', url: '/api/podsumowanie/2026-08/zatwierdzenie' })
+      .flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('podsumowanie: GET /api/podsumowanie/{okres}', () => {
     api.podsumowanie('2026-08').subscribe();
     http.expectOne({ method: 'GET', url: '/api/podsumowanie/2026-08' }).flush({});
