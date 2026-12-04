@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 import app.tables  # noqa: F401 - rejestruje tabele w Base.metadata
+from app.api import slowniki
 from app.api.deps import SessionDep
 from app.db import make_engine
 
@@ -27,4 +28,5 @@ def create_app(database_url: str | None = None) -> FastAPI:
         session.execute(text("SELECT 1"))
         return {"status": "ok", "baza": "ok"}
 
+    aplikacja.include_router(slowniki.router)
     return aplikacja

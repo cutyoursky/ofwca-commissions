@@ -1,0 +1,63 @@
+"""Schematy odpowiedzi API = typy z docs/models.ts (v0.3).
+
+W Pythonie pola snake_case, w JSON camelCase (alias_generator=to_camel).
+"""
+
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, PlainSerializer
+from pydantic.alias_generators import to_camel
+
+from app.tables import RodzajOfwca
+
+# Kwota: w backendzie Decimal, w JSON liczba (docs/models.ts: Kwota = number).
+# Zamiana na float dopiero przy wysylce - liczymy zawsze na Decimal.
+Kwota = Annotated[Decimal, PlainSerializer(float, return_type=float)]
+
+# Okres: 'YYYY-MM'
+Okres = Annotated[date, PlainSerializer(lambda d: f"{d:%Y-%m}", return_type=str)]
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, from_attributes=True
+    )
+
+
+class TowarzystwoOut(ApiModel):
+    id: int
+    nazwa: str
+    parser_key: str
+
+
+class ProduktOut(ApiModel):
+    id: int
+    towarzystwo_id: int
+    kod_produktu: str
+
+
+class OfwcaAliasOut(ApiModel):
+    towarzystwo_id: int
+    alias: str
+
+
+class OfwcaOut(ApiModel):
+    id: int
+    imie_nazwisko: str
+    aktywny: bool
+    rodzaj: RodzajOfwca
+    aliasy: list[OfwcaAliasOut]
+
+
+class StawkaOut(ApiModel):
+    id: int
+    ofwca_id: int
+    produkt_id: int
+    typ_polisy: str | None
+    czy_ac: bool | None
+    procent: Kwota
+    data_od: date
+    data_do: date | None
+    aneks_ref: str
