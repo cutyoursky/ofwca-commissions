@@ -1,0 +1,11 @@
+<mat-toolbar class="pasek">
+  <span class="nazwa">OFWCA Prowizje</span>
+  <nav>
+    @for (e of ekrany; track e.sciezka) {
+      <a mat-button [routerLink]="e.sciezka" routerLinkActive="aktywny">{{ e.nazwa }}</a>
+    }
+  </nav>
+</mat-toolbar>
+<main class="tresc">
+  <router-outlet />
+</main>

@@ -1,0 +1,30 @@
+.pasek {
+  gap: 24px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.nazwa {
+  font: var(--mat-sys-title-large);
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+}
+
+.aktywny {
+  background: var(--mat-sys-secondary-container);
+}
+
+.tresc {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+@media print {
+  .pasek {
+    display: none;
+  }
+}
