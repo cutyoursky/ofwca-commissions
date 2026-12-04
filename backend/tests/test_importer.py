@@ -4,9 +4,9 @@ from decimal import Decimal
 
 import pytest
 from app.parsers.uniqa_panel import parse
-from app.services.importer import PlikJuzZaimportowany, importuj_raport
+from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_grosze
-from app.tables import Produkt, RodzajOfwca, Towarzystwo, Transakcja
+from app.tables import ImportBatch, Produkt, RodzajOfwca, Towarzystwo, Transakcja
 from sqlalchemy import select
 
 
@@ -162,3 +162,44 @@ def test_import_nieznane_aliasy_to_nie_plik_juz_zaimportowany(session, uniqa_pli
     with pytest.raises(ValueError) as blad:
         importuj_raport(session, uniqa_plik, "UNIQA")
     assert not isinstance(blad.value, PlikJuzZaimportowany)
+
+
+# ---------- usun_import ----------
+
+
+def test_usun_import_usuwa_batch_i_transakcje(baza_seed, uniqa_plik):
+    batch = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    usun_import(baza_seed, batch)
+    baza_seed.commit()
+
+    assert baza_seed.scalars(select(ImportBatch)).all() == []
+    assert baza_seed.scalars(select(Transakcja)).all() == []
+
+
+def test_usun_import_zostawia_inne_importy(baza_seed, uniqa_plik, monkeypatch):
+    pierwszy = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    monkeypatch.setattr("app.services.importer.hash_pliku", lambda path: "inny-hash")
+    drugi = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    usun_import(baza_seed, pierwszy)
+    baza_seed.commit()
+
+    assert [b.id for b in baza_seed.scalars(select(ImportBatch))] == [drugi.id]
+    assert {t.batch_id for t in baza_seed.scalars(select(Transakcja))} == {drugi.id}
+    assert len(baza_seed.scalars(select(Transakcja)).all()) == 7
+
+
+def test_usun_import_ten_sam_plik_mozna_wgrac_ponownie(baza_seed, uniqa_plik):
+    batch = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+    usun_import(baza_seed, batch)
+    baza_seed.commit()
+
+    ponownie = importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    assert ponownie.okres == date(2026, 8, 1)
+    assert len(baza_seed.scalars(select(Transakcja)).all()) == 7

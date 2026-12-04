@@ -1,7 +1,7 @@
 import hashlib
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.parsers.uniqa_panel import parse
@@ -85,3 +85,12 @@ def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
         )
 
     return batch
+
+
+def usun_import(session: Session, batch: ImportBatch) -> None:
+    """Usuwa import razem z jego transakcjami; ten sam plik mozna potem wgrac ponownie.
+
+    Produkty utworzone przy imporcie zostaja (to slownik, moga miec stawki).
+    """
+    session.execute(delete(Transakcja).where(Transakcja.batch_id == batch.id))
+    session.delete(batch)

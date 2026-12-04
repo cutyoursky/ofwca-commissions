@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep
 from app.api.schemas import ImportBatchOut, TransakcjaOut
-from app.services.importer import PlikJuzZaimportowany, importuj_raport
+from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_zlote
 from app.tables import ImportBatch, Towarzystwo, Transakcja
 
@@ -97,6 +97,15 @@ def lista_importow(session: SessionDep) -> list[ImportBatchOut]:
         select(ImportBatch).order_by(ImportBatch.okres.desc(), ImportBatch.id.desc())
     ).all()
     return _importy_out(session, list(importy))
+
+
+@router.delete("/{import_id}", status_code=status.HTTP_204_NO_CONTENT)
+def usun(session: SessionDep, import_id: int) -> None:
+    batch = session.get(ImportBatch, import_id)
+    if batch is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie ma takiego importu")
+    usun_import(session, batch)
+    session.commit()
 
 
 @router.get("/{import_id}/transakcje")
