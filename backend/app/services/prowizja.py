@@ -28,9 +28,9 @@ def wybierz_stawke(tx, stawki: list[Stawka]) -> Stawka:
         raise ValueError(f"Brak stawki dla polisy {tx.nr_polisy}")
 
     if len(matched_stawki) > 1:
-        aneks_ref_list = [s.aneks_ref for s in stawki]
+        aneks_ref_list = [s.aneks_ref for s in matched_stawki]
         aneks_refs = ", ".join(aneks_ref_list)
-        raise ValueError(f"Więcej niż jedna stawka dla polisy {tx.nr_polisy} ankes refs: {aneks_refs}")
+        raise ValueError(f"Więcej niż jedna stawka dla polisy {tx.nr_polisy}, aneksy: {aneks_refs}")
 
     return matched_stawki[0]
 

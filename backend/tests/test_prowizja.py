@@ -85,6 +85,21 @@ def test_dwie_pasujace_stawki_rzuca_blad(stawki):
     with pytest.raises(ValueError, match="Więcej niż jedna stawka"):
         wybierz_stawke(BASE_TX, zle_stawki)
 
+def test_dwie_pasujace_stawki_komunikat_tylko_pasujace_aneksy(stawki):
+    # stawki[0] pasuje do BASE_TX (CP UNIQA, bez AC); "SM" nie pasuje
+    pasujaca_a = replace(stawki[0], aneks_ref="ANEKS-PASUJE-A")
+    pasujaca_b = replace(stawki[0], procent=Decimal(10), aneks_ref="ANEKS-PASUJE-B")
+    niepasujaca = replace(stawki[0], kod_produktu="SM", aneks_ref="ANEKS-NIE-PASUJE")
+
+    with pytest.raises(ValueError, match="Więcej niż jedna stawka") as blad:
+        wybierz_stawke(BASE_TX, [pasujaca_a, niepasujaca, pasujaca_b])
+    komunikat = str(blad.value)
+    assert "ANEKS-PASUJE-A" in komunikat
+    assert "ANEKS-PASUJE-B" in komunikat
+    assert "ANEKS-NIE-PASUJE" not in komunikat
+    assert "aneks" in komunikat
+    assert "ankes" not in komunikat
+
 def test_wlascicielka_bez_stawek_rzuca_blad(stawki):
     tx = replace(BASE_TX, ofwca_alias="Właścicielka Demo")
     with pytest.raises(ValueError, match="Brak stawki"):
