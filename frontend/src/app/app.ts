@@ -13,6 +13,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 export class App {
   protected readonly ekrany = [
     { sciezka: '/import', nazwa: 'Import' },
+    { sciezka: '/do-wyjasnienia', nazwa: 'Do wyjaśnienia' },
     { sciezka: '/rozliczenie', nazwa: 'Rozliczenie' },
     { sciezka: '/stawki', nazwa: 'Stawki' },
   ];

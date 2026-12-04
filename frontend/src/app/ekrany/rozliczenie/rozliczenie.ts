@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -42,6 +43,8 @@ export class EkranRozliczenie implements OnInit {
   protected readonly wybranyOkres = signal<Okres | null>(null);
   protected readonly podsumowanie = signal<PodsumowanieMiesiaca | null>(null);
   protected readonly blad = signal<string | null>(null);
+  /** 422 z podsumowania = transakcja bez prowizji (brak stawki / daty / kilka stawek) */
+  protected readonly brakStawki = signal(false);
   protected readonly zaladowano = signal(false);
 
   protected readonly kolumny = ['ofwca', 'liczba', 'podstawa', 'kwota', 'nota'];
@@ -69,9 +72,13 @@ export class EkranRozliczenie implements OnInit {
     this.wybranyOkres.set(okres);
     this.podsumowanie.set(null);
     this.blad.set(null);
+    this.brakStawki.set(false);
     this.api.podsumowanie(okres).subscribe({
       next: (p) => this.podsumowanie.set(p),
-      error: (e) => this.blad.set(komunikatBledu(e)),
+      error: (e) => {
+        this.blad.set(komunikatBledu(e));
+        this.brakStawki.set(e instanceof HttpErrorResponse && e.status === 422);
+      },
     });
   }
 }

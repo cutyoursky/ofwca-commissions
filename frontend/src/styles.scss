@@ -75,3 +75,20 @@ tr.problem {
   color: var(--mat-sys-error);
   font-weight: 500;
 }
+
+.wszystko-ok {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.wskazowka {
+  max-width: 360px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.blad p {
+  margin: 0;
+}

@@ -14,6 +14,12 @@ export const routes: Routes = [
       import('./ekrany/transakcje/transakcje').then((m) => m.EkranTransakcje),
   },
   {
+    path: 'do-wyjasnienia',
+    title: 'Do wyjaśnienia',
+    loadComponent: () =>
+      import('./ekrany/do-wyjasnienia/do-wyjasnienia').then((m) => m.EkranDoWyjasnienia),
+  },
+  {
     path: 'rozliczenie',
     title: 'Rozliczenie',
     loadComponent: () =>
