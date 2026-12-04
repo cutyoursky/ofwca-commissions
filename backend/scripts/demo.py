@@ -24,7 +24,7 @@ BAZA_DEMO = BACKEND / "demo.db"
 
 
 def przygotuj_baze(url: str) -> None:
-    """Pusta baza (schemat z migracji) + osoby, stawki i raport UNIQA z fixture."""
+    """Pusta baza (schemat z migracji) + osoby, stawki i raporty UNIQA (08/2026) i PZU (09/2026)."""
     plik = Path(url.removeprefix("sqlite:///"))
     plik.unlink(missing_ok=True)
 
@@ -36,7 +36,9 @@ def przygotuj_baze(url: str) -> None:
     with Session(engine) as session:
         seed_osoby(session, FIXTURES / "osoby_sample.csv")
         seed_stawki(session, FIXTURES / "stawki_sample.csv", "UNIQA")
+        seed_stawki(session, FIXTURES / "stawki_pzu_sample.csv", "PZU")
         importuj_raport(session, FIXTURES / "uniqa_panel_agenta_sample.xlsx", "UNIQA")
+        importuj_raport(session, FIXTURES / "pzu_sample.xlsx", "PZU")
         session.commit()
     engine.dispose()
 
