@@ -38,13 +38,20 @@ function mockOkno(wynik: unknown) {
   return { open: vi.fn(() => ({ afterClosed: () => of(wynik) })) };
 }
 
-async function utworz(api = mockApi(), okno = mockOkno(undefined)) {
+async function utworz(
+  api = mockApi(),
+  okno = mockOkno(undefined),
+  zAdresu: { ofwcaId?: string; produktId?: string } = {},
+) {
   TestBed.configureTestingModule({
     imports: [EkranStawki],
     providers: [{ provide: ApiService, useValue: api }],
   });
   TestBed.overrideProvider(MatDialog, { useValue: okno });
   const fixture = TestBed.createComponent(EkranStawki);
+  for (const [nazwa, wartosc] of Object.entries(zAdresu)) {
+    fixture.componentRef.setInput(nazwa, wartosc);
+  }
   await fixture.whenStable();
   fixture.detectChanges();
   return { fixture, api, okno, el: fixture.nativeElement as HTMLElement };
@@ -159,5 +166,11 @@ describe('EkranStawki', () => {
       b.getAttribute('aria-label'),
     );
     expect(etykiety).toEqual(['Zmień stawkę', 'Usuń stawkę']);
+  });
+
+  it('filtr z adresu (?ofwcaId=&produktId=)', async () => {
+    const { api } = await utworz(mockApi(), mockOkno(undefined), { ofwcaId: '30', produktId: '20' });
+    expect(api.stawki).toHaveBeenCalledWith({ ofwcaId: 30, produktId: 20 });
+    expect(api.stawki).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -21,9 +29,13 @@ type Filtr = { ofwcaId?: Id; produktId?: Id };
   templateUrl: './stawki.html',
   styleUrl: './stawki.scss',
 })
-export class EkranStawki {
+export class EkranStawki implements OnInit {
   private readonly api = inject(ApiService);
   private readonly okno = inject(MatDialog);
+
+  /** ?ofwcaId=&produktId= z adresu (np. z ekranu Do wyjasnienia) – filtr startowy */
+  readonly ofwcaId = input<string>();
+  readonly produktId = input<string>();
 
   protected readonly stawki = signal<Stawka[]>([]);
   protected readonly osoby = signal<Ofwca[]>([]);
@@ -84,6 +96,17 @@ export class EkranStawki {
       },
       error: (e) => this.blad.set(komunikatBledu(e)),
     });
+  }
+
+  ngOnInit(): void {
+    const filtr: Filtr = {};
+    if (this.ofwcaId()) {
+      filtr.ofwcaId = Number(this.ofwcaId());
+    }
+    if (this.produktId()) {
+      filtr.produktId = Number(this.produktId());
+    }
+    this.filtr.set(filtr);
     this.pobierz();
   }
 
