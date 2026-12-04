@@ -19,8 +19,8 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
   nigdy `git add .`. Jeden krok = jeden commit.
 - Nie dodawaj zależności ani technologii spoza bieżącego etapu bez pytania.
 - Nie zmieniaj `docs/models.ts` bez wyraźnej prośby – to kontrakt danych.
-- Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty z folderu `backend`
-  (`python -m scripts.<nazwa>`).
+- Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty i `alembic` z folderu
+  `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`).
 
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
@@ -29,9 +29,11 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 4. **Angular + Angular Material** – ekrany: Import, Do wyjaśnienia, Stawki, Rozliczenie, Noty
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **2**, krok 6 – rozliczenie z bazy.
+Aktualny etap: **2** – kod gotowy; do zamknięcia: Igor uruchamia krok 7 na prawdziwym raporcie
+(`porownaj_baza_csv` musi dać „WYNIK: zgodne”). Potem etap 3.
 Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed ✅, 5 import raportu ✅,
-6 rozliczenie z bazy, 7 porównanie baza = CSV na prawdziwym raporcie, 8 Alembic.
+6 rozliczenie z bazy ✅, 7 porównanie baza = CSV (skrypt ✅, przebieg na prawdziwym raporcie – Igor),
+8 Alembic ✅.
 
 ## Twarde zasady – DANE WRAŻLIWE
 - NIGDY nie otwieraj plików z `Desktop\ofwca-data` (prawdziwe raporty, `osoby.csv`,
@@ -67,12 +69,16 @@ Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed �
 - Tabele (SQLAlchemy 2.0) w `app/tables.py`; relacja `relationship()` przy każdym kluczu obcym
 - Funkcje w `services/` nie robią `commit` – robi go wywołujący (skrypt, później API)
 - Kontrole importu przed dodaniem czegokolwiek do sesji (autoflush)
+- Schemat bazy tylko przez Alembic: zmiana `tables.py` = nowa migracja
+  (`alembic revision --autogenerate -m "..."`, przejrzeć plik); `test_migracje.py` pilnuje zgodności.
+  Skrypty nie robią `create_all` (wyjątek: fixture testów)
 
 ## Struktura
 ```
 backend/app/db.py, tables.py        baza: silnik, tabele
+backend/alembic.ini, migrations/    migracje schematu (Alembic)
 backend/app/parsers/                parsery raportów TU + models.py
-backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer
+backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer, porownanie
 backend/scripts/                    skrypty uruchamiane lokalnie przez Igora
 backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe
