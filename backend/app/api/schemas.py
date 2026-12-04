@@ -1,4 +1,4 @@
-"""Schematy odpowiedzi API = typy z docs/models.ts (v0.4).
+"""Schematy API = typy z docs/models.ts (v0.5).
 
 W Pythonie pola snake_case, w JSON camelCase (alias_generator=to_camel).
 """
@@ -61,6 +61,19 @@ class StawkaOut(ApiModel):
     typ_polisy: str | None
     czy_ac: bool | None
     procent: Kwota
+    data_od: date
+    data_do: date | None
+    aneks_ref: str
+
+
+class StawkaZapisIn(ApiModel):
+    """Body POST/PUT /api/stawki = StawkaZapis z docs/models.ts (Stawka bez id)."""
+
+    ofwca_id: int
+    produkt_id: int
+    typ_polisy: Literal["nowa", "wznowienie"] | None
+    czy_ac: bool | None
+    procent: Decimal
     data_od: date
     data_do: date | None
     aneks_ref: str

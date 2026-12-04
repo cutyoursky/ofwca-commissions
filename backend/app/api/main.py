@@ -5,7 +5,9 @@
 import os
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 import app.tables  # noqa: F401 - rejestruje tabele w Base.metadata
@@ -20,8 +22,20 @@ def create_app(database_url: str | None = None) -> FastAPI:
         load_dotenv()
         database_url = os.environ["DATABASE_URL"]
 
-    aplikacja = FastAPI(title="OFWCA Commissions", version="0.4")
+    aplikacja = FastAPI(title="OFWCA Commissions", version="0.5")
     aplikacja.state.engine = make_engine(database_url)
+
+    @aplikacja.exception_handler(RequestValidationError)
+    def bledne_dane(_: Request, blad: RequestValidationError) -> JSONResponse:
+        """Bledy walidacji FastAPI jako {detail: tekst} - jak kazdy blad API (docs/models.ts)."""
+        opisy = []
+        for e in blad.errors():
+            pole = ".".join(str(x) for x in e["loc"][1:]) or str(e["loc"][0])  # bez 'body'
+            opisy.append(f"{pole}: {e['msg']}")
+        return JSONResponse(
+            {"detail": "Nieprawidłowe dane – " + "; ".join(opisy)},
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
 
     @aplikacja.get("/api/health")
     def health(session: SessionDep) -> dict[str, str]:
