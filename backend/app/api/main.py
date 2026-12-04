@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from sqlalchemy import text
 
 import app.tables  # noqa: F401 - rejestruje tabele w Base.metadata
-from app.api import importy, podsumowanie, slowniki
+from app.api import do_wyjasnienia, importy, podsumowanie, slowniki
 from app.api.deps import SessionDep
 from app.db import make_engine
 
@@ -20,7 +20,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         load_dotenv()
         database_url = os.environ["DATABASE_URL"]
 
-    aplikacja = FastAPI(title="OFWCA Commissions", version="0.3")
+    aplikacja = FastAPI(title="OFWCA Commissions", version="0.4")
     aplikacja.state.engine = make_engine(database_url)
 
     @aplikacja.get("/api/health")
@@ -31,4 +31,5 @@ def create_app(database_url: str | None = None) -> FastAPI:
     aplikacja.include_router(slowniki.router)
     aplikacja.include_router(importy.router)
     aplikacja.include_router(podsumowanie.router)
+    aplikacja.include_router(do_wyjasnienia.router)
     return aplikacja

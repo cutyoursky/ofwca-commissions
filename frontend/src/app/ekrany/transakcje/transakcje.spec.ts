@@ -19,6 +19,9 @@ const KOREKTA: Transakcja = {
   czyKorekta: true,
   podstawa: -50,
   prowizjaTu: -5,
+  stawkaId: 7,
+  prowizjaOfwca: -4.5,
+  problemy: [],
 };
 
 function mockApi() {

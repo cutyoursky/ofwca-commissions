@@ -1,11 +1,11 @@
-"""Schematy odpowiedzi API = typy z docs/models.ts (v0.3).
+"""Schematy odpowiedzi API = typy z docs/models.ts (v0.4).
 
 W Pythonie pola snake_case, w JSON camelCase (alias_generator=to_camel).
 """
 
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, PlainSerializer
 from pydantic.alias_generators import to_camel
@@ -18,6 +18,9 @@ Kwota = Annotated[Decimal, PlainSerializer(float, return_type=float)]
 
 # Okres: 'YYYY-MM'
 Okres = Annotated[date, PlainSerializer(lambda d: f"{d:%Y-%m}", return_type=str)]
+
+
+ProblemTransakcji = Literal["brak_stawki", "brak_daty", "kilka_stawek"]
 
 
 class ApiModel(BaseModel):
@@ -86,6 +89,9 @@ class TransakcjaOut(ApiModel):
     czy_korekta: bool
     podstawa: Kwota
     prowizja_tu: Kwota
+    stawka_id: int | None
+    prowizja_ofwca: Kwota | None
+    problemy: list[ProblemTransakcji]
 
 
 class RozliczenieOut(ApiModel):

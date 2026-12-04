@@ -150,7 +150,36 @@ def test_transakcje_korekta_pola(api, zaimportowany):
     assert set(k) == {
         "id", "batchId", "nrPolisy", "produktId", "ofwcaId", "dataSprzedazy",
         "typPolisy", "czyAc", "czyKorekta", "podstawa", "prowizjaTu",
+        "stawkaId", "prowizjaOfwca", "problemy",
     }
+
+
+def test_transakcje_wynik_stawki_korekty(api, zaimportowany):
+    transakcje = api.get(f"/api/importy/{zaimportowany['id']}/transakcje").json()
+    stawki_jana = {s["id"]: s for s in api.get("/api/stawki").json()}
+
+    k = next(t for t in transakcje if t["czyKorekta"])
+    assert k["prowizjaOfwca"] == -18.0  # -200 x 9%
+    assert stawki_jana[k["stawkaId"]]["procent"] == 9
+    assert k["problemy"] == []
+
+
+def test_transakcje_suma_prowizji_ofwca_jana_369(api, zaimportowany):
+    transakcje = api.get(f"/api/importy/{zaimportowany['id']}/transakcje").json()
+    jan = next(o for o in api.get("/api/ofwca").json() if o["imieNazwisko"] == "Jan Testowy")
+
+    assert sum(t["prowizjaOfwca"] for t in transakcje if t["ofwcaId"] == jan["id"]) == 369.0
+
+
+def test_transakcje_wlascicielki_bez_wyniku_stawki(api, zaimportowany):
+    transakcje = api.get(f"/api/importy/{zaimportowany['id']}/transakcje").json()
+    osoby = {o["id"]: o for o in api.get("/api/ofwca").json()}
+
+    nie_ofwca = [t for t in transakcje if osoby[t["ofwcaId"]]["rodzaj"] != "ofwca"]
+    assert len(nie_ofwca) == 1
+    assert nie_ofwca[0]["stawkaId"] is None
+    assert nie_ofwca[0]["prowizjaOfwca"] is None
+    assert nie_ofwca[0]["problemy"] == []
 
 
 def test_transakcje_nieznany_import_404(api):
