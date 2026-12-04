@@ -8,7 +8,7 @@ from app.services.kwoty import na_setne
 from app.services.stawki import load_stawki
 from app.tables import Ofwca, OfwcaAlias, Produkt, RodzajOfwca, StawkaTable, Towarzystwo
 
-PARSER_KEYS = {"UNIQA": "uniqa_panel"}
+PARSER_KEYS = {"UNIQA": "uniqa_panel", "PZU": "pzu"}
 
 
 def seed_osoby(session: Session, path: Path):

@@ -37,7 +37,14 @@ def test_ofwca_rodzaj_i_aliasy(api):
     jan = _po(osoby, imieNazwisko="Jan Testowy")
     assert jan["rodzaj"] == "ofwca"
     assert jan["aktywny"] is True
-    assert jan["aliasy"] == [{"towarzystwoId": tu, "alias": "Jan Testowy"}]
+    pzu = _po(api.get("/api/towarzystwa").json(), nazwa="PZU")["id"]
+    assert sorted(jan["aliasy"], key=lambda a: a["towarzystwoId"]) == sorted(
+        [
+            {"towarzystwoId": tu, "alias": "Jan Testowy"},
+            {"towarzystwoId": pzu, "alias": "JTESTOWY"},
+        ],
+        key=lambda a: a["towarzystwoId"],
+    )
     assert _po(osoby, imieNazwisko="Właścicielka Demo")["rodzaj"] == "wlascicielka"
     assert _po(osoby, imieNazwisko="Pracownik Demo")["rodzaj"] == "pracownik"
 

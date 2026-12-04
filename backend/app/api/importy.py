@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep
 from app.api.schemas import ImportBatchOut, TransakcjaOut
+from app.parsers import PARSERY
 from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_zlote
 from app.services.rozliczenie import OcenaTransakcji, ocen_import
@@ -17,8 +18,6 @@ from app.tables import ImportBatch, Towarzystwo, Transakcja
 
 router = APIRouter(prefix="/api/importy")
 
-# parser_key -> czy umiemy czytac raporty tego TU (etap 5 dopisze kolejne)
-OBSLUGIWANE_PARSERY = {"uniqa_panel"}
 
 
 def _importy_out(session: Session, importy: list[ImportBatch]) -> list[ImportBatchOut]:
@@ -64,7 +63,7 @@ def importuj(
     tu = session.get(Towarzystwo, towarzystwo_id)
     if tu is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie ma takiego towarzystwa")
-    if tu.parser_key not in OBSLUGIWANE_PARSERY:
+    if tu.parser_key not in PARSERY:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             f"Brak parsera dla {tu.nazwa} ({tu.parser_key})",

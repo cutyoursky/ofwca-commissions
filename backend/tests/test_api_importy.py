@@ -84,12 +84,35 @@ def test_import_nieznane_aliasy_422_nic_nie_zapisane(api, baza_url):
 
 
 def test_import_tu_bez_parsera_422(api, baza_url):
-    _dodaj_tu(baza_url, "PZU", "pzu")
+    _dodaj_tu(baza_url, "HESTIA", "hestia")
 
-    odpowiedz = _wyslij(api, _id_tu(api, "PZU"))
+    odpowiedz = _wyslij(api, _id_tu(api, "HESTIA"))
 
     assert odpowiedz.status_code == 422
     assert "parsera" in odpowiedz.json()["detail"]
+
+
+def test_import_pzu_201(api):
+    tresc = (Path(__file__).parent / "fixtures" / "pzu_sample.xlsx").read_bytes()
+
+    odpowiedz = _wyslij(api, _id_tu(api, "PZU"), tresc=tresc, nazwa="pzu_wrzesien.xlsx")
+
+    assert odpowiedz.status_code == 201, odpowiedz.text
+    batch = odpowiedz.json()
+    assert batch["towarzystwoId"] == _id_tu(api, "PZU")
+    assert batch["okres"] == "2026-09"
+    assert batch["liczbaTransakcji"] == 6
+    assert batch["sumaPodstawy"] == 9530.5
+    assert batch["sumaProwizjiTu"] == 504.66
+    assert batch["sumaKontrolnaRaportu"] == 504.66
+
+
+def test_import_raportu_uniqa_jako_pzu_422(api):
+    odpowiedz = _wyslij(api, _id_tu(api, "PZU"))
+
+    assert odpowiedz.status_code == 422
+    assert "PZU" in odpowiedz.json()["detail"]
+    assert api.get("/api/importy").json() == []
 
 
 def test_import_nieznane_towarzystwo_404(api):

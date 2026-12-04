@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.parsers.uniqa_panel import parse
+from app.parsers import PARSERY
 from app.services.kwoty import na_grosze
 from app.services.zatwierdzanie import sprawdz_otwarty
 from app.tables import ImportBatch, OfwcaAlias, Produkt, Towarzystwo, Transakcja
@@ -21,6 +21,9 @@ def hash_pliku(path: Path) -> str:
 
 def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
     tu = session.scalars(select(Towarzystwo).where(Towarzystwo.nazwa == nazwa_tu)).one()
+    parse = PARSERY.get(tu.parser_key)
+    if parse is None:
+        raise ValueError(f"Brak parsera dla {tu.nazwa} ({tu.parser_key})")
     raport = parse(path)
     plik_hash = hash_pliku(path)
     if (

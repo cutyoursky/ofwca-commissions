@@ -1,8 +1,10 @@
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
 from decimal import Decimal
 
 import pytest
+from app.parsers import PARSERY
 from app.parsers.uniqa_panel import parse
 from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_grosze
@@ -123,7 +125,7 @@ def _raport_z_suma(monkeypatch, suma):
         raport = oryginal(path)
         return replace(raport, summary=replace(raport.summary, suma_kontrolna=suma))
 
-    monkeypatch.setattr("app.services.importer.parse", parse_z_inna_suma)
+    monkeypatch.setitem(PARSERY, "uniqa_panel", parse_z_inna_suma)
 
 
 def test_import_suma_kontrolna_niezgodna_blad(baza_seed, uniqa_plik, monkeypatch):
@@ -203,3 +205,47 @@ def test_usun_import_ten_sam_plik_mozna_wgrac_ponownie(baza_seed, uniqa_plik):
 
     assert ponownie.okres == date(2026, 8, 1)
     assert len(baza_seed.scalars(select(Transakcja)).all()) == 7
+
+
+# ---------- wybor parsera po Towarzystwo.parser_key ----------
+
+PZU_PLIK = Path(__file__).parent / "fixtures" / "pzu_sample.xlsx"
+
+
+def test_import_pzu_parserem_pzu(baza_seed):
+    batch = importuj_raport(baza_seed, PZU_PLIK, "PZU")
+    baza_seed.commit()
+
+    assert batch.towarzystwo.nazwa == "PZU"
+    assert batch.okres == date(2026, 9, 1)
+    assert batch.suma_kontrolna_grosze == 50466
+    transakcje = baza_seed.scalars(
+        select(Transakcja).where(Transakcja.batch_id == batch.id).order_by(Transakcja.id)
+    ).all()
+    assert len(transakcje) == 6
+    t = transakcje[1]
+    assert t.nr_polisy == "PZU-TEST-0002"
+    assert t.produkt.kod_produktu == "PZU Auto AC"
+    assert t.produkt.towarzystwo.nazwa == "PZU"
+    assert t.ofwca.imie_nazwisko == "Jan Testowy"
+    assert t.data_sprzedazy == date(2026, 9, 10)
+    assert t.typ_polisy == "wznowienie"
+    assert t.czy_ac is True
+    assert t.czy_korekta is False
+    assert t.podstawa_grosze == 250050
+    assert t.prowizja_tu_grosze == 30006
+
+
+def test_import_pzu_aliasy_tylko_z_pzu(baza_seed):
+    """Aliasy UNIQA nie pasuja do raportu PZU: raport UNIQA wgrany jako PZU -> blad parsera."""
+    with pytest.raises(ValueError, match="PZU"):
+        importuj_raport(baza_seed, Path(__file__).parent / "fixtures" / "uniqa_panel_agenta_sample.xlsx", "PZU")
+    assert len(baza_seed.new) == 0
+
+
+def test_import_tu_bez_parsera_blad(session):
+    session.add(Towarzystwo(nazwa="HESTIA", parser_key="hestia"))
+    session.commit()
+
+    with pytest.raises(ValueError, match="Brak parsera dla HESTIA"):
+        importuj_raport(session, PZU_PLIK, "HESTIA")

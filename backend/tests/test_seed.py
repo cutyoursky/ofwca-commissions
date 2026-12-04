@@ -4,9 +4,21 @@ from sqlalchemy import select
 
 
 def test_seed_liczby(baza_seed):
-    assert len(baza_seed.scalars(select(Towarzystwo)).all()) == 1
+    assert len(baza_seed.scalars(select(Towarzystwo)).all()) == 2
     assert len(baza_seed.scalars(select(Ofwca)).all()) == 4
-    assert len(baza_seed.scalars(select(OfwcaAlias)).all()) == 4
+    assert len(baza_seed.scalars(select(OfwcaAlias)).all()) == 7
+
+
+def test_seed_pzu_parser_i_aliasy_tej_samej_osoby(baza_seed):
+    pzu = baza_seed.scalars(select(Towarzystwo).where(Towarzystwo.nazwa == "PZU")).one()
+    assert pzu.parser_key == "pzu"
+
+    jan = baza_seed.scalars(select(Ofwca).where(Ofwca.imie_nazwisko == "Jan Testowy")).one()
+    aliasy = baza_seed.scalars(select(OfwcaAlias).where(OfwcaAlias.ofwca_id == jan.id)).all()
+    assert sorted((a.towarzystwo.nazwa, a.alias) for a in aliasy) == [
+        ("PZU", "JTESTOWY"),
+        ("UNIQA", "Jan Testowy"),
+    ]
 
 
 def test_seed_rodzaj_wlascicielki(baza_seed):
