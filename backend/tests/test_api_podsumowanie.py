@@ -30,7 +30,11 @@ def test_podsumowanie_kwoty(po_imporcie):
     assert p["prowizjaTu"] == 809.25
     assert p["wyplatyOfwca"] == 603.5
     assert p["marza"] == 205.75
-    assert set(p) == {"okres", "prowizjaTu", "wyplatyOfwca", "marza", "rozliczenia"}
+    assert set(p) == {
+        "okres", "prowizjaTu", "wyplatyOfwca", "marza", "rozliczenia", "status", "dataZatwierdzenia",
+    }
+    assert p["status"] == "szkic"
+    assert p["dataZatwierdzenia"] is None
 
 
 def test_podsumowanie_rozliczenie_jana(po_imporcie):

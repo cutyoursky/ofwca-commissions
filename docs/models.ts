@@ -1,9 +1,14 @@
 // ============================================================
 // models.ts – kontrakt danych: frontend <-> backend
-// WERSJA v0.5 – zgodna z bazą z etapu 2, API z etapu 3, ekranami 'Do wyjaśnienia' i 'Stawki'.
+// WERSJA v0.6 – zgodna z bazą (migracje Alembic), API i ekranami etapu 4.
 // Weryfikowana po każdym nowym parserze.
 // Do czasu powstania frontendu leży w docs/models.ts
 // Nazwy pól w camelCase (backend mapuje je ze snake_case)
+//
+// Zmiany względem v0.5:
+// - zatwierdzanie rozliczenia miesiąca: PodsumowanieMiesiaca.status / dataZatwierdzenia,
+//   POST / DELETE /api/podsumowanie/{okres}/zatwierdzenie; 409 dla zmian w zatwierdzonym okresie
+// - status dotyczy całego miesiąca (nie pojedynczej noty) – pola PÓŹNIEJ z Rozliczenie usunięte
 //
 // Zmiany względem v0.4:
 // - StawkaZapis + POST / PUT / DELETE /api/stawki – edycja stawek
@@ -163,12 +168,18 @@ export interface Rozliczenie {
   liczbaTransakcji: number;
   sumaPodstawy: Kwota;
   kwota: Kwota;              // do wypłaty dla OFWCA
-  // PÓŹNIEJ: status: 'szkic' | 'zatwierdzone' – zatwierdzone = ZAMROŻONE:
-  // późniejsza zmiana stawek ani ponowny import nie zmieniają kwot
-  // PÓŹNIEJ: dataZatwierdzenia: IsoDate | null;
+  // status noty = status całego miesiąca: PodsumowanieMiesiaca.status
 }
 
-// Widok główny: ekran 'Rozliczenie miesiąca' – liczony na bieżąco ze stawek w bazie
+// szkic        – liczony na bieżąco ze stawek w bazie (zmiana stawki zmienia kwoty)
+// zatwierdzone – ZAMROŻONE: prowizje zapisane przy zatwierdzeniu; zmiana stawek ich nie
+//                zmienia; importów za okres nie można dodać ani usunąć, a stawki użytej
+//                w rozliczeniu – usunąć (409). Cofnięcie zatwierdzenia = znów szkic.
+// Zatwierdzić można tylko miesiąc bez transakcji 'Do wyjaśnienia' (inaczej 422).
+export type StatusRozliczenia = 'szkic' | 'zatwierdzone';
+
+// Widok główny: ekran 'Rozliczenie miesiąca' – szkic liczony na bieżąco ze stawek w bazie,
+// zatwierdzony – z prowizji zapisanych przy zatwierdzeniu
 export interface PodsumowanieMiesiaca {
   okres: Okres;
   prowizjaTu: Kwota;         // suma prowizji TU ze wszystkich importów za okres
@@ -176,6 +187,8 @@ export interface PodsumowanieMiesiaca {
   wyplatyOfwca: Kwota;       // suma not
   marza: Kwota;              // prowizjaTu - wyplatyOfwca
   rozliczenia: Rozliczenie[]; // tylko rodzaj = 'ofwca', posortowane po ofwcaNazwa
+  status: StatusRozliczenia;
+  dataZatwierdzenia: IsoDate | null; // null = szkic
   // PÓŹNIEJ: liczbaProblemow: number – transakcje do wyjaśnienia
 }
 
@@ -189,13 +202,20 @@ export interface PodsumowanieMiesiaca {
 // GET  /api/stawki?ofwcaId=&produktId=    -> Stawka[]
 // POST /api/stawki        body StawkaZapis -> 201 Stawka | 422 BladApi
 // PUT  /api/stawki/{id}   body StawkaZapis -> Stawka     | 404 | 422 BladApi
-// DELETE /api/stawki/{id}                  -> 204        | 404 BladApi
+// DELETE /api/stawki/{id}                  -> 204        | 404 | 409 (użyta w zatwierdzonym
+//                                                                    rozliczeniu) BladApi
 // GET  /api/importy                       -> ImportBatch[]   (najnowszy okres pierwszy)
 // POST /api/importy  multipart: plik, towarzystwoId
-//                                         -> 201 ImportBatch | 409 | 422 BladApi
-// DELETE /api/importy/{id}                -> 204 (import i jego transakcje usunięte) | 404 BladApi
+//                                         -> 201 ImportBatch | 409 (ten sam plik albo okres
+//                                            zatwierdzony) | 422 BladApi
+// DELETE /api/importy/{id}                -> 204 (import i jego transakcje usunięte) | 404
+//                                            | 409 (okres zatwierdzony) BladApi
 // GET  /api/importy/{id}/transakcje       -> Transakcja[]    | 404 BladApi
 // GET  /api/do-wyjasnienia                -> Transakcja[]    (tylko z problemami, ze wszystkich
 //                                            importów; najnowszy okres pierwszy)
 // GET  /api/podsumowanie/{okres}          -> PodsumowanieMiesiaca
 //                                            | 404 (brak importów) | 422 (np. brak stawki)
+// POST   /api/podsumowanie/{okres}/zatwierdzenie -> PodsumowanieMiesiaca (zatwierdzone)
+//                                            | 404 (brak importów) | 409 (już zatwierdzone)
+//                                            | 422 (transakcje do wyjaśnienia, zły okres)
+// DELETE /api/podsumowanie/{okres}/zatwierdzenie -> 204 (znów szkic) | 404 (nie zatwierdzone)

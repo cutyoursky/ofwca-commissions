@@ -14,6 +14,7 @@ import app.tables  # noqa: F401 - rejestruje tabele w Base.metadata
 from app.api import do_wyjasnienia, importy, podsumowanie, slowniki
 from app.api.deps import SessionDep
 from app.db import make_engine
+from app.services.zatwierdzanie import OkresZatwierdzony
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -22,8 +23,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
         load_dotenv()
         database_url = os.environ["DATABASE_URL"]
 
-    aplikacja = FastAPI(title="OFWCA Commissions", version="0.5")
+    aplikacja = FastAPI(title="OFWCA Commissions", version="0.6")
     aplikacja.state.engine = make_engine(database_url)
+
+    @aplikacja.exception_handler(OkresZatwierdzony)
+    def okres_zatwierdzony(_: Request, blad: OkresZatwierdzony) -> JSONResponse:
+        """Zmiana w zatwierdzonym okresie (import, usuniecie importu / stawki) -> 409."""
+        return JSONResponse({"detail": str(blad)}, status_code=status.HTTP_409_CONFLICT)
 
     @aplikacja.exception_handler(RequestValidationError)
     def bledne_dane(_: Request, blad: RequestValidationError) -> JSONResponse:

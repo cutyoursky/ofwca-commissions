@@ -25,6 +25,8 @@ const PODSUMOWANIE: PodsumowanieMiesiaca = {
   prowizjaTu: 1000,
   wyplatyOfwca: 600,
   marza: 400,
+  status: 'szkic',
+  dataZatwierdzenia: null,
   rozliczenia: [
     {
       okres: '2026-08',

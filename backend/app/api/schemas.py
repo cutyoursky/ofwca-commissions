@@ -1,4 +1,4 @@
-"""Schematy API = typy z docs/models.ts (v0.5).
+"""Schematy API = typy z docs/models.ts (v0.6).
 
 W Pythonie pola snake_case, w JSON camelCase (alias_generator=to_camel).
 """
@@ -122,3 +122,5 @@ class PodsumowanieMiesiacaOut(ApiModel):
     wyplaty_ofwca: Kwota
     marza: Kwota
     rozliczenia: list[RozliczenieOut]
+    status: Literal["szkic", "zatwierdzone"]
+    data_zatwierdzenia: date | None
