@@ -1,5 +1,5 @@
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -22,6 +22,8 @@ class Stawka:
     data_od: date
     data_do: date | None
     aneks_ref: str
+    # id stawki w bazie (None dla CSV); nie wchodzi do porownan - to identyfikator, nie tresc
+    id: int | None = field(default=None, compare=False)
 
 
 def _row_to_stawka(row) -> Stawka:
@@ -85,6 +87,7 @@ def load_stawki_z_bazy(session: Session, towarzystwo_id: int) -> list[Stawka]:
                     data_od=s.data_od,
                     data_do=s.data_do,
                     aneks_ref=s.aneks_ref,
+                    id=s.id,
                 )
             )
 
