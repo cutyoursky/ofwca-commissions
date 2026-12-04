@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 from app.parsers.uniqa_panel import parse
-from app.services.importer import importuj_raport
+from app.services.importer import PlikJuzZaimportowany, importuj_raport
 from app.services.kwoty import na_grosze
 from app.tables import Produkt, RodzajOfwca, Towarzystwo, Transakcja
 from sqlalchemy import select
@@ -145,3 +145,20 @@ def test_import_bez_sumy_kontrolnej_pomija_kontrole(baza_seed, uniqa_plik, monke
 
     assert batch.suma_kontrolna_grosze is None
     assert len(baza_seed.scalars(select(Transakcja)).all()) == 7
+
+
+def test_import_ten_sam_plik_wlasny_wyjatek(baza_seed, uniqa_plik):
+    importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+    baza_seed.commit()
+
+    with pytest.raises(PlikJuzZaimportowany):
+        importuj_raport(baza_seed, uniqa_plik, "UNIQA")
+
+
+def test_import_nieznane_aliasy_to_nie_plik_juz_zaimportowany(session, uniqa_plik):
+    session.add(Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel"))
+    session.commit()
+
+    with pytest.raises(ValueError) as blad:
+        importuj_raport(session, uniqa_plik, "UNIQA")
+    assert not isinstance(blad.value, PlikJuzZaimportowany)

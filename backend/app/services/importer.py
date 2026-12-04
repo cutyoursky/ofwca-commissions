@@ -9,6 +9,10 @@ from app.services.kwoty import na_grosze
 from app.tables import ImportBatch, OfwcaAlias, Produkt, Towarzystwo, Transakcja
 
 
+class PlikJuzZaimportowany(ValueError):
+    """Ten sam plik (ten sam hash) jest juz w bazie."""
+
+
 def hash_pliku(path: Path) -> str:
     """Odcisk zawartosci pliku (SHA-256): ten sam plik = ten sam hash."""
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -24,7 +28,7 @@ def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
         ).first()
         is not None
     ):
-        raise ValueError(f"Plik {Path(path).name} był już zaimportowany")
+        raise PlikJuzZaimportowany(f"Plik {Path(path).name} był już zaimportowany")
 
     aliasy = {
         a.alias: a
