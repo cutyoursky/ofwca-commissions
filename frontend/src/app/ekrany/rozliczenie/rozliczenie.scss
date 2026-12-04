@@ -1,0 +1,26 @@
+.kafelki {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.kafelek {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+}
+
+.etykieta {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.wartosc {
+  font: var(--mat-sys-headline-medium);
+}
+
+.marza .wartosc {
+  color: var(--mat-sys-primary);
+}

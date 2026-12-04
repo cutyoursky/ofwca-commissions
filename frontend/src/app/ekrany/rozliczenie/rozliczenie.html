@@ -1,0 +1,74 @@
+<h1>Rozliczenie miesiąca</h1>
+
+@if (zaladowano() && okresy().length === 0) {
+  <p class="pusto">Brak importów – najpierw zaimportuj raport TU.</p>
+} @else {
+  <mat-form-field>
+    <mat-label>Okres</mat-label>
+    <mat-select [value]="wybranyOkres()" (valueChange)="wybierzOkres($event)">
+      @for (o of okresy(); track o) {
+        <mat-option [value]="o">{{ o }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+}
+
+@if (blad(); as komunikat) {
+  <p class="blad" role="alert">{{ komunikat }}</p>
+}
+
+@if (podsumowanie(); as p) {
+  <section class="kafelki">
+    <mat-card class="kafelek" appearance="outlined">
+      <span class="etykieta">Prowizja od TU</span>
+      <span class="wartosc">{{ p.prowizjaTu | kwota }}</span>
+    </mat-card>
+    <mat-card class="kafelek" appearance="outlined">
+      <span class="etykieta">Wypłaty OFWCA</span>
+      <span class="wartosc">{{ p.wyplatyOfwca | kwota }}</span>
+    </mat-card>
+    <mat-card class="kafelek marza" appearance="outlined">
+      <span class="etykieta">Marża agencji</span>
+      <span class="wartosc">{{ p.marza | kwota }}</span>
+    </mat-card>
+  </section>
+
+  <h2>Noty prowizyjne</h2>
+  @if (p.rozliczenia.length === 0) {
+    <p class="pusto">W tym okresie nie ma transakcji OFWCA.</p>
+  } @else {
+    <table mat-table [dataSource]="p.rozliczenia">
+      <ng-container matColumnDef="ofwca">
+        <th mat-header-cell *matHeaderCellDef>OFWCA</th>
+        <td mat-cell *matCellDef="let r">{{ r.ofwcaNazwa }}</td>
+        <td mat-footer-cell *matFooterCellDef>Razem</td>
+      </ng-container>
+      <ng-container matColumnDef="liczba">
+        <th mat-header-cell *matHeaderCellDef class="liczba">Transakcje</th>
+        <td mat-cell *matCellDef="let r" class="liczba">{{ r.liczbaTransakcji }}</td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+      <ng-container matColumnDef="podstawa">
+        <th mat-header-cell *matHeaderCellDef class="liczba">Podstawa</th>
+        <td mat-cell *matCellDef="let r" class="liczba">{{ r.sumaPodstawy | kwota }}</td>
+        <td mat-footer-cell *matFooterCellDef class="liczba">{{ sumaPodstawy() | kwota }}</td>
+      </ng-container>
+      <ng-container matColumnDef="kwota">
+        <th mat-header-cell *matHeaderCellDef class="liczba">Do wypłaty</th>
+        <td mat-cell *matCellDef="let r" class="liczba">{{ r.kwota | kwota }}</td>
+        <td mat-footer-cell *matFooterCellDef class="liczba">{{ p.wyplatyOfwca | kwota }}</td>
+      </ng-container>
+      <ng-container matColumnDef="nota">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let r" class="akcje">
+          <a mat-button [routerLink]="['/rozliczenie', p.okres, 'nota', r.ofwcaId]">Nota</a>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="kolumny"></tr>
+      <tr mat-row *matRowDef="let row; columns: kolumny" class="wiersz-noty"></tr>
+      <tr mat-footer-row *matFooterRowDef="kolumny"></tr>
+    </table>
+  }
+}
