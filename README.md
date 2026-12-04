@@ -28,7 +28,7 @@ z aneksów do umów. Aplikacja:
 ## Uruchomienie demo (syntetyczne dane)
 
 Repozytorium nie zawiera prawdziwych danych. Demo korzysta z syntetycznych plików
-z `backend/tests/fixtures/` (fikcyjne osoby, stawki i raport UNIQA).
+z `backend/tests/fixtures/` (fikcyjne osoby, stawki, raport UNIQA za 08/2026 i raport PZU za 09/2026).
 
 Backend (Windows, z folderu `backend`):
 
@@ -63,6 +63,19 @@ DATABASE_URL=sqlite:///...app.db
 Z folderu `backend`: `alembic upgrade head` (także po każdej aktualizacji kodu), `python -m scripts.seed_baza`, potem
 `uvicorn app.api.main:create_app --factory --reload`.
 
+Nowe TU w istniejącej bazie (np. PZU): dopisz do `osoby.csv` wiersze `PZU;login;Imię Nazwisko;rodzaj`
+(login z kolumny „Użytkownik prowizyjny” raportu) i uruchom `python -m scripts.uzupelnij_osoby`
+– doda tylko brakujące towarzystwa, osoby i aliasy. Stawki nowego TU wpisuje się na ekranie Stawki.
+
+## Obsługiwane raporty
+
+| TU | Raport | Podstawa | Sprzedawca |
+|---|---|---|---|
+| UNIQA | Panel Agenta, arkusz „Plik prowizyjny” | suma inkaso (HP…, AC, RID) | kolumna „OFWCA” |
+| PZU | „Bieżąca prowizja należna” (Everest) | „Kwota inkaso”, produkt = „Umowa” | „Użytkownik prowizyjny” |
+
+Parser wybierany jest po `parser_key` towarzystwa (`backend/app/parsers/__init__.py`).
+
 ## Testy
 
 ```
@@ -81,4 +94,4 @@ cd frontend && npx ng test         # frontend
 
 ## Status
 
-Etapy 1–4 gotowe (parser UNIQA, baza, API, frontend). Dalej: parsery PZU, Hestia, WARTA, UNIQA USS.
+Etapy 1–4 gotowe (parser UNIQA, baza, API, frontend). Etap 5: parser PZU gotowy; dalej Hestia, WARTA, UNIQA USS.

@@ -41,6 +41,7 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
   `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`,
   `uvicorn app.api.main:create_app --factory --reload` -> http://127.0.0.1:8000/docs).
   Demo bez `.env` (syntetyczne fixture): `python -m scripts.demo`.
+  Aliasy nowego TU do istniejącej bazy: `python -m scripts.uzupelnij_osoby` (z `osoby.csv`).
 - Frontend z folderu `frontend`: `npm start` (http://localhost:4200, proxy `/api` -> :8000),
   testy `npx ng test --watch=false` – uruchamiać ze ścieżki `C:\...` (cmd/PowerShell);
   z `c:\...` (Git Bash) Vitest zgłasza „failed to find the runner”.
@@ -51,9 +52,9 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.6)
 4. ✅ (kod) **Angular + Angular Material** – ekrany: Import, Transakcje, Do wyjaśnienia,
    Stawki (z edycją), Rozliczenie (z zatwierdzaniem), Nota
-5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
+5. Kolejne parsery: ✅ (kod) PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **4** – kod gotowy (plan i otwarte tematy: `docs/plan-etap-4.md`).
+Aktualny etap: **5** – parser PZU gotowy (plan: `docs/plan-etap-5.md`), dalej Hestia.
 Otwarte zadania: GitHub Issues.
 
 ## Twarde zasady – DANE WRAŻLIWE
@@ -94,7 +95,9 @@ Otwarte zadania: GitHub Issues.
 - W bazie kwoty jako `int` z sufiksem `_grosze`, procenty z sufiksem `_setne` (9% = 900);
   zamiana złotych na grosze tylko przez `app/services/kwoty.py: na_grosze`
 - Numer polisy zawsze jako tekst; nazwy w kodzie tylko ASCII
-- Parser = moduł z funkcją `parse(path) -> ParsedReport` (dataclassy z `app/parsers/models.py`)
+- Parser = moduł z funkcją `parse(path) -> ParsedReport` (dataclassy z `app/parsers/models.py`),
+  zarejestrowany w `app/parsers/__init__.py: PARSERY` pod `parser_key` TU (importer i API wybierają po nim);
+  nowe TU w seedzie: `seed.PARSER_KEYS`
 - Tabele (SQLAlchemy 2.0) w `app/tables.py`; relacja `relationship()` przy każdym kluczu obcym
 - Funkcje w `services/` nie robią `commit` – robi go wywołujący (skrypt, później API)
 - Kontrole importu przed dodaniem czegokolwiek do sesji (autoflush)

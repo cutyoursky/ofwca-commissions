@@ -30,15 +30,18 @@ a `kodProduktu` przewiduje np. `'PZU Auto OC'`).
 - Wybór parsera po `Towarzystwo.parser_key` (rejestr `app/parsers/PARSERY`).
 
 ## Kroki
-- [ ] 1. Ten plan
-- [ ] 2. Syntetyczny raport PZU: `tests/fixtures/make_pzu.py` → `pzu_sample.xlsx`
-- [ ] 3. Parser `app/parsers/pzu.py`: okres, suma kontrolna, transakcje (wszystkie pola), liczby
+- [x] 1. Ten plan
+- [x] 2. Syntetyczny raport PZU: `tests/fixtures/make_pzu.py` → `pzu_sample.xlsx`
+- [x] 3. Parser `app/parsers/pzu.py`: okres, suma kontrolna, transakcje (wszystkie pola), liczby
   w formacie polskim, błędy
-- [ ] 4. Rejestr parserów; importer i API wybierają parser po `parser_key`; import PZU przez API
-- [ ] 5. Seed: TU PZU (`PARSER_KEYS`), osoby i stawki PZU w fixture, demo importuje też PZU
-- [ ] 6. Docs (CLAUDE.md, README), merge do `main`
+- [x] 4. Rejestr parserów; importer i API wybierają parser po `parser_key`; import PZU przez API
+- [x] 5. Seed: TU PZU (`PARSER_KEYS`), osoby i stawki PZU w fixture, demo importuje też PZU;
+  `seed_osoby` dopisuje tylko brakujące + skrypt `uzupelnij_osoby` (aliasy PZU do istniejącej bazy);
+  `importuj_raport <plik> [TU]`
+- [x] 6. Docs (CLAUDE.md, README), merge do `main`
 
 ## Do sprawdzenia przez Igora na prawdziwym pliku
 - Czy plik to `.xlsx` (parser czyta pierwszy arkusz przez pandas)?
 - Import prawdziwego raportu PZU: aliasy z „Użytkownik prowizyjny” muszą być w `osoby.csv`
-  (wiersze `PZU;login;Imię Nazwisko;rodzaj`), stawki PZU – przez ekran Stawki.
+  (wiersze `PZU;login;Imię Nazwisko;rodzaj`) → `python -m scripts.uzupelnij_osoby`;
+  stawki PZU – przez ekran Stawki.
