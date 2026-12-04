@@ -61,6 +61,7 @@ async function utworz(api = mockApi()) {
 }
 
 const tekst = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const kwota = (n: number) => formatujKwote(n).replace(/\s+/g, ' ');
 
 describe('EkranTransakcje', () => {
   it('pobiera transakcje importu z parametru trasy', async () => {
@@ -92,6 +93,24 @@ describe('EkranTransakcje', () => {
     const komorki = Array.from(el.querySelectorAll('tr.wiersz-transakcji td')).map(tekst);
     const norm = (s: string) => s.replace(/\s+/g, ' ');
     expect(komorki.slice(7, 9)).toEqual([norm(formatujKwote(-50)), norm(formatujKwote(-5))]);
+  });
+
+  it('prowizja OFWCA i brak problemu', async () => {
+    const { el } = await utworz();
+    const komorki = Array.from(el.querySelectorAll('tr.wiersz-transakcji td')).map(tekst);
+    expect(komorki.slice(9, 11)).toEqual([kwota(-4.5), '']);
+    expect(el.querySelector('tr.wiersz-transakcji.problem')).toBeNull();
+  });
+
+  it('transakcja z problemem: opis problemu, kreska zamiast prowizji, wiersz wyrozniony', async () => {
+    const api = mockApi();
+    api.transakcje = vi.fn(() =>
+      of([{ ...KOREKTA, stawkaId: null, prowizjaOfwca: null, problemy: ['brak_stawki' as const] }]),
+    );
+    const { el } = await utworz(api);
+    const komorki = Array.from(el.querySelectorAll('tr.wiersz-transakcji td')).map(tekst);
+    expect(komorki.slice(9, 11)).toEqual(['–', 'Brak stawki']);
+    expect(el.querySelector('tr.wiersz-transakcji.problem')).not.toBeNull();
   });
 
   it('brak importu (404) pokazuje komunikat', async () => {

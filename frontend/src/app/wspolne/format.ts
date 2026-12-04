@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { Kwota } from '../api/models';
+import { Kwota, ProblemTransakcji } from '../api/models';
 
 const ZLOTE = new Intl.NumberFormat('pl-PL', {
   style: 'currency',
@@ -34,4 +34,28 @@ const MIESIAC_ROK = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'num
 export function formatujOkres(okres: string): string {
   const [rok, miesiac] = okres.split('-').map(Number);
   return MIESIAC_ROK.format(new Date(rok, miesiac - 1, 1));
+}
+
+const OPIS_PROBLEMU: Record<ProblemTransakcji, string> = {
+  brak_stawki: 'Brak stawki',
+  brak_daty: 'Brak daty sprzedaży',
+  kilka_stawek: 'Kilka pasujących stawek',
+};
+
+const WSKAZOWKA_PROBLEMU: Record<ProblemTransakcji, string> = {
+  brak_stawki:
+    'Żadna stawka nie pasuje: dodaj stawkę z aneksu dla tej OFWCA i produktu, ' +
+    'obowiązującą w dniu sprzedaży (z AC / bez AC, typ polisy).',
+  brak_daty:
+    'Raport TU nie podał daty sprzedaży, a stawka zależy od daty – sprawdź polisę w systemie TU.',
+  kilka_stawek:
+    'Pasuje więcej niż jedna stawka – aneksy nakładają się; popraw daty obowiązywania stawek.',
+};
+
+export function opisProblemu(problem: ProblemTransakcji): string {
+  return OPIS_PROBLEMU[problem];
+}
+
+export function wskazowkaProblemu(problem: ProblemTransakcji): string {
+  return WSKAZOWKA_PROBLEMU[problem];
 }

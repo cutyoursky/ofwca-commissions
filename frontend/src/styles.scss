@@ -59,3 +59,19 @@ td.akcje {
   text-align: right;
   white-space: nowrap;
 }
+
+.ostrzezenie {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+tr.problem {
+  background: var(--mat-sys-error-container);
+}
+
+.opis-problemu {
+  color: var(--mat-sys-error);
+  font-weight: 500;
+}

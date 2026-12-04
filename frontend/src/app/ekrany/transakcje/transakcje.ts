@@ -14,7 +14,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService, komunikatBledu } from '../../api/api';
 import { Okres, Transakcja } from '../../api/models';
-import { KwotaPipe } from '../../wspolne/format';
+import { KwotaPipe, opisProblemu } from '../../wspolne/format';
 
 @Component({
   selector: 'app-ekran-transakcje',
@@ -40,6 +40,13 @@ export class EkranTransakcje implements OnInit {
   protected readonly sumaProwizjiTu = computed(() =>
     this.transakcje().reduce((s, t) => s + t.prowizjaTu, 0),
   );
+  protected readonly sumaProwizjiOfwca = computed(() =>
+    this.transakcje().reduce((s, t) => s + (t.prowizjaOfwca ?? 0), 0),
+  );
+  protected readonly liczbaProblemow = computed(
+    () => this.transakcje().filter((t) => t.problemy.length > 0).length,
+  );
+  protected readonly opisProblemu = opisProblemu;
 
   protected readonly kolumny = [
     'nrPolisy',
@@ -51,6 +58,8 @@ export class EkranTransakcje implements OnInit {
     'korekta',
     'podstawa',
     'prowizjaTu',
+    'prowizjaOfwca',
+    'problem',
   ];
 
   ngOnInit(): void {

@@ -1,4 +1,11 @@
-import { KwotaPipe, formatujKwote, formatujOkres, formatujProcent } from './format';
+import {
+  KwotaPipe,
+  formatujKwote,
+  formatujOkres,
+  formatujProcent,
+  opisProblemu,
+  wskazowkaProblemu,
+} from './format';
 
 // Intl wstawia twarde spacje; w testach porownujemy po zamianie na zwykle
 const zwykleSpacje = (s: string) => s.replace(/\s/g, ' ');
@@ -38,5 +45,19 @@ describe('formatujOkres', () => {
 
   it('styczen (miesiac 01)', () => {
     expect(formatujOkres('2027-01')).toBe('styczeń 2027');
+  });
+});
+
+describe('opisProblemu', () => {
+  it('kazdy problem ma opis po polsku', () => {
+    expect(opisProblemu('brak_stawki')).toBe('Brak stawki');
+    expect(opisProblemu('brak_daty')).toBe('Brak daty sprzedaży');
+    expect(opisProblemu('kilka_stawek')).toBe('Kilka pasujących stawek');
+  });
+
+  it('kazdy problem ma wskazowke, co zrobic', () => {
+    expect(wskazowkaProblemu('brak_stawki')).toContain('aneks');
+    expect(wskazowkaProblemu('brak_daty')).toContain('daty sprzedaży');
+    expect(wskazowkaProblemu('kilka_stawek')).toContain('nakładają');
   });
 });
