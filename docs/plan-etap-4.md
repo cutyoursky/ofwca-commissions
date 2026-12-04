@@ -17,14 +17,15 @@ chyba że Igor zdecyduje inaczej – patrz „Pytania”).
 ## Kroki
 - [x] 1. Backend: `DELETE /api/importy/{id}` (204/404) – potrzebne ekranowi Import
 - [x] 2. Ten plan
-- [ ] 3. Szkielet: `ng new frontend`, Angular Material, proxy, layout (toolbar + menu ekranów), routing
-- [ ] 4. Model + `ApiService` (wszystkie endpointy z kontraktu) + testy
-- [ ] 5. Ekran **Import**: wybór TU, upload pliku, lista importów, usuwanie, błędy 409/422
-- [ ] 6. Ekran **Transakcje importu** (z listy importów): tabela transakcji
-- [ ] 7. Ekran **Stawki**: tabela stawek z filtrem OFWCA / produkt (tylko odczyt – API nie ma edycji)
-- [ ] 8. Ekran **Rozliczenie**: wybór okresu, kafelki prowizja TU / wypłaty / marża, tabela not
-- [ ] 9. Ekran **Noty**: nota dla jednej OFWCA z rozliczenia, widok do druku
-- [ ] 10. README: jak uruchomić backend + frontend; aktualizacja CLAUDE.md (etap 4)
+- [x] 3. Szkielet: `ng new frontend`, Angular Material, proxy, layout (toolbar + menu ekranów), routing
+- [x] 4. Model + `ApiService` (wszystkie endpointy z kontraktu) + testy
+- [x] 5. Ekran **Import**: wybór TU, upload pliku, lista importów, usuwanie, błędy 409/422
+- [x] 6. Ekran **Transakcje importu** (z listy importów): tabela transakcji
+- [x] 7. Ekran **Stawki**: tabela stawek z filtrem OFWCA / produkt (tylko odczyt – API nie ma edycji)
+- [x] 8. Ekran **Rozliczenie**: wybór okresu, kafelki prowizja TU / wypłaty / marża, tabela not
+- [x] 9. Ekran **Noty**: nota dla jednej OFWCA z rozliczenia, widok do druku
+- [x] 10. README: jak uruchomić backend + frontend; `scripts.demo` (baza z fixture); aktualizacja CLAUDE.md
+- [x] Poprawka znaleziona w teście na żywo: komunikat 409 podawał nazwę pliku tymczasowego
 - [ ] 11. Pull request do `main`
 
 ## Poza zakresem (wymaga decyzji Igora)
