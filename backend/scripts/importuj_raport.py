@@ -4,7 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import app.tables
-from app.db import Base, make_engine
+from app.db import make_engine
 from app.services.importer import importuj_raport
 from app.tables import Transakcja
 from dotenv import load_dotenv
@@ -21,9 +21,8 @@ def main() -> None:
     database_url = os.environ["DATABASE_URL"]
     sciezka = data_dir / sys.argv[1]
 
+    # schemat bazy zaklada Alembic: alembic upgrade head
     engine = make_engine(database_url)
-    # tworzy tylko brakujace tabele (import_batch, transakcja); migracje: Alembic w kroku 8
-    Base.metadata.create_all(engine)
     with Session(engine) as session:
         try:
             batch = importuj_raport(session, sciezka, "UNIQA")
