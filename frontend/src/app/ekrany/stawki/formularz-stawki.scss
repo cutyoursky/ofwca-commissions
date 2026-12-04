@@ -1,0 +1,6 @@
+.pola {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 4px 16px;
+  padding-top: 8px;
+}
