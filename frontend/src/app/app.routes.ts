@@ -8,6 +8,12 @@ export const routes: Routes = [
     loadComponent: () => import('./ekrany/import/import').then((m) => m.EkranImport),
   },
   {
+    path: 'import/:id/transakcje',
+    title: 'Transakcje importu',
+    loadComponent: () =>
+      import('./ekrany/transakcje/transakcje').then((m) => m.EkranTransakcje),
+  },
+  {
     path: 'rozliczenie',
     title: 'Rozliczenie',
     loadComponent: () =>
