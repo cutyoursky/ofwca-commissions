@@ -45,3 +45,15 @@ def test_skrypt_bez_argumentu_instrukcja(baza_url, monkeypatch):
     with pytest.raises(SystemExit) as wyjscie:
         _uruchom(monkeypatch)
     assert "Użycie" in str(wyjscie.value.code)
+
+
+def test_skrypt_importuje_raport_pzu_z_nazwa_tu(baza_url, monkeypatch, capsys):
+    _uruchom(monkeypatch, "pzu_sample.xlsx", "PZU")
+
+    assert "Transakcji: 6" in capsys.readouterr().out
+    engine = make_engine(baza_url)
+    with Session(engine) as s:
+        batch = s.scalars(select(ImportBatch)).one()
+        assert batch.towarzystwo.nazwa == "PZU"
+        assert batch.suma_kontrolna_grosze == 50466
+    engine.dispose()

@@ -13,8 +13,9 @@ from sqlalchemy.orm import Session
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        sys.exit("Użycie: python -m scripts.importuj_raport <plik_raportu.xlsx>")
+    if len(sys.argv) not in (2, 3):
+        sys.exit("Użycie: python -m scripts.importuj_raport <plik_raportu.xlsx> [TU, domyślnie UNIQA]")
+    nazwa_tu = sys.argv[2] if len(sys.argv) == 3 else "UNIQA"
 
     load_dotenv()
     data_dir = Path(os.environ["DATA_DIR"])
@@ -25,7 +26,7 @@ def main() -> None:
     engine = make_engine(database_url)
     with Session(engine) as session:
         try:
-            batch = importuj_raport(session, sciezka, "UNIQA")
+            batch = importuj_raport(session, sciezka, nazwa_tu)
         except ValueError as blad:
             sys.exit(f"Import przerwany: {blad}")
         session.commit()
