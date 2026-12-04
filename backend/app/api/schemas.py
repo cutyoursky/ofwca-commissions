@@ -86,3 +86,20 @@ class TransakcjaOut(ApiModel):
     czy_korekta: bool
     podstawa: Kwota
     prowizja_tu: Kwota
+
+
+class RozliczenieOut(ApiModel):
+    okres: Okres
+    ofwca_id: int
+    ofwca_nazwa: str
+    liczba_transakcji: int
+    suma_podstawy: Kwota
+    kwota: Kwota
+
+
+class PodsumowanieMiesiacaOut(ApiModel):
+    okres: Okres
+    prowizja_tu: Kwota
+    wyplaty_ofwca: Kwota
+    marza: Kwota
+    rozliczenia: list[RozliczenieOut]
