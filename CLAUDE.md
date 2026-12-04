@@ -29,8 +29,8 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 4. **Angular + Angular Material** – ekrany: Import, Do wyjaśnienia, Stawki, Rozliczenie, Noty
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **2**, krok 5 – import raportu (kontrole importu).
-Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed ✅, 5 import raportu,
+Aktualny etap: **2**, krok 6 – rozliczenie z bazy.
+Kroki etapu 2: 1 fundament ✅, 2 słowniki ✅, 3 stawki w bazie ✅, 4 seed ✅, 5 import raportu ✅,
 6 rozliczenie z bazy, 7 porównanie baza = CSV na prawdziwym raporcie, 8 Alembic.
 
 ## Twarde zasady – DANE WRAŻLIWE
