@@ -19,7 +19,7 @@ Backend musi działać na porcie 8000 (`python -m scripts.demo` albo `uvicorn ..
 src/app/api/models.ts     kopia docs/models.ts (kontrakt; test w backendzie pilnuje zgodności)
 src/app/api/api.ts        ApiService – jedyne miejsce z wywołaniami HTTP; komunikatBledu
 src/app/wspolne/format.ts formatowanie kwot (pipe kwota), procentów i okresów
-src/app/ekrany/           ekrany: import, transakcje, rozliczenie, nota, stawki
+src/app/ekrany/           ekrany: import, transakcje, do-wyjasnienia, rozliczenie, nota, stawki
 ```
 
 ## Uwaga (Windows)

@@ -26,16 +26,24 @@ chyba że Igor zdecyduje inaczej – patrz „Pytania”).
 - [x] 9. Ekran **Noty**: nota dla jednej OFWCA z rozliczenia, widok do druku
 - [x] 10. README: jak uruchomić backend + frontend; `scripts.demo` (baza z fixture); aktualizacja CLAUDE.md
 - [x] Poprawka znaleziona w teście na żywo: komunikat 409 podawał nazwę pliku tymczasowego
-- [ ] 11. Pull request do `main`
+- [x] 11. Pull request do `main` (#3, zmergowany)
+
+## Część 2 – Do wyjaśnienia (gałąź `etap-4-do-wyjasnienia`, decyzja Igora: rozszerzamy kontrakt)
+- [x] 12. Rodzaj problemu przy wyborze stawki (`BrakDaty`, `BrakStawki`, `KilkaStawek` – nadal `ValueError`),
+  `Stawka.id` z bazy
+- [x] 13. `ocen_import` (stawka, prowizja albo problem dla każdej transakcji) i `do_wyjasnienia`
+- [x] 14. Kontrakt v0.4: `Transakcja.stawkaId/prowizjaOfwca/problemy`, `DELETE /api/importy/{id}`,
+  `GET /api/do-wyjasnienia`; schematy i API
+- [x] 15. Frontend: prowizja OFWCA i problem na ekranie Transakcje, `ApiService.doWyjasnienia`
+- [x] 16. Ekran **Do wyjaśnienia** + menu + link z Rozliczenia przy 422
+- [ ] 17. Pull request do `main`
 
 ## Poza zakresem (wymaga decyzji Igora)
-- Ekran **Do wyjaśnienia** – potrzebuje pól `problemy`, `stawkaId`, `prowizjaOfwca`
-  przy transakcji (w kontrakcie: PÓŹNIEJ) = zmiana `docs/models.ts` + backend.
-- Nota z listą transakcji OFWCA – ta sama potrzeba (prowizja per transakcja).
-- Edycja stawek, zatwierdzanie rozliczeń.
+- Nota z listą transakcji OFWCA – dane już są (`prowizjaOfwca` per transakcja), brak endpointu
+  „transakcje OFWCA za okres”.
+- Edycja stawek w aplikacji (dziś tylko seed z CSV) – bez niej problem „brak stawki” naprawia się poza aplikacją.
+- Zatwierdzanie (zamrażanie) rozliczeń.
 
 ## Pytania do Igora
-1. Czy dopisać do `docs/models.ts` endpoint `DELETE /api/importy/{id} -> 204 | 404 BladApi`?
-2. Ekran „Do wyjaśnienia” i nota z transakcjami: czy rozszerzamy kontrakt o
-   `prowizjaOfwca` + `problemy` per transakcja (nowy endpoint, np.
-   `GET /api/importy/{id}/prowizje`) w tym etapie, czy w osobnym?
+1. ~~DELETE w kontrakcie~~ – tak (v0.4).
+2. ~~Do wyjaśnienia~~ – rozszerzamy kontrakt w etapie 4 (v0.4).
