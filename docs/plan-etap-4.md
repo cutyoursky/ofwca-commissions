@@ -36,12 +36,25 @@ chyba że Igor zdecyduje inaczej – patrz „Pytania”).
   `GET /api/do-wyjasnienia`; schematy i API
 - [x] 15. Frontend: prowizja OFWCA i problem na ekranie Transakcje, `ApiService.doWyjasnienia`
 - [x] 16. Ekran **Do wyjaśnienia** + menu + link z Rozliczenia przy 422
-- [ ] 17. Pull request do `main`
+- [x] 17. Pull request do `main` (#4, zmergowany)
+
+## Część 3 – edycja stawek (gałąź `etap-4-edycja-stawek`)
+- [x] 18. Serwis `stawki_edycja`: dodaj / zmień / usuń z kontrolami; `kwoty.na_setne` (też w seedzie)
+- [x] 19. Kontrakt v0.5: `StawkaZapis`, POST / PUT / DELETE `/api/stawki`; błędy walidacji jako `{detail: tekst}`
+- [x] 20. Formularz stawki (okno), `ApiService` dodaj / zmień / usuń
+- [x] 21. Ekran Stawki: dodawanie, zmiana, usuwanie
+- [x] 22. Do wyjaśnienia: „Dodaj stawkę” z wypełnionym formularzem, link do stawek przy nakładaniu;
+  filtr stawek z adresu
+- [ ] 23. Pull request do `main`
+
+Decyzja (do potwierdzenia przez Igora): stawki **nie mogą się nakładać** (ta sama osoba i produkt,
+wspólny typ polisy, AC i choć jeden dzień) – backend odrzuca zapis (422). Nowy aneks = najpierw
+zamknij starą stawkę datą „do”. Wynika z reguły „dwie pasujące stawki → błąd”, ale łapie błąd
+przy wpisywaniu, a nie dopiero przy rozliczeniu. Stawki z seedu CSV nie są tak sprawdzane.
 
 ## Poza zakresem (wymaga decyzji Igora)
 - Nota z listą transakcji OFWCA – dane już są (`prowizjaOfwca` per transakcja), brak endpointu
   „transakcje OFWCA za okres”.
-- Edycja stawek w aplikacji (dziś tylko seed z CSV) – bez niej problem „brak stawki” naprawia się poza aplikacją.
 - Zatwierdzanie (zamrażanie) rozliczeń.
 
 ## Pytania do Igora

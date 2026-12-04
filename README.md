@@ -10,7 +10,9 @@ z aneksów do umów. Aplikacja:
 2. **dobiera stawkę** dla każdej transakcji (OFWCA × produkt × typ polisy × AC, wg daty sprzedaży),
 3. **liczy prowizję** OFWCA i **marżę agencji** za miesiąc; transakcje, dla których nie da się
    jednoznacznie dobrać stawki, trafiają na ekran **Do wyjaśnienia** (program nie zgaduje),
-4. **wystawia noty prowizyjne** do druku / PDF.
+4. **wystawia noty prowizyjne** do druku / PDF,
+5. pozwala **prowadzić stawki z aneksów** (dodawanie, zmiana, zamykanie datą) – z kontrolą,
+   że stawki tej samej osoby i produktu się nie nakładają.
 
 ## Technologie
 

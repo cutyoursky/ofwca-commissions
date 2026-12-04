@@ -48,9 +48,9 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
 2. ✅ (kod) **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
-3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.4)
+3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.5)
 4. ✅ (kod) **Angular + Angular Material** – ekrany: Import, Transakcje, Do wyjaśnienia,
-   Stawki (podgląd), Rozliczenie, Nota
+   Stawki (z edycją), Rozliczenie, Nota
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
 Aktualny etap: **4** – kod gotowy (plan i otwarte tematy: `docs/plan-etap-4.md`).
@@ -81,6 +81,8 @@ Otwarte zadania: GitHub Issues.
   nowy kod produktu → produkt tworzony automatycznie
 - Problem ze stawką (brak daty / brak stawki / kilka stawek) blokuje podsumowanie miesiąca (422),
   ale nie listy transakcji: `ocen_import` zwraca problem przy transakcji -> ekran „Do wyjaśnienia”
+- Stawki jednej osoby i produktu nie mogą się nakładać (wspólny typ polisy, AC i choć jeden dzień)
+  – zapis przez API odrzucany (422); nowy aneks = zamknij starą stawkę datą „do”, dodaj nową
 - Zatwierdzone rozliczenie jest zamrożone – zmiana stawek go nie przelicza
 
 ## Zasady techniczne
@@ -111,8 +113,8 @@ backend/app/db.py, tables.py        baza: silnik, tabele
 backend/alembic.ini, migrations/    migracje schematu (Alembic)
 backend/app/api/                    FastAPI: main.py (create_app), deps, schemas, routery
 backend/app/parsers/                parsery raportów TU + models.py
-backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer,
-                                    porownanie, podsumowanie
+backend/app/services/               stawki, stawki_edycja, prowizja, rozliczenie, seed, kwoty,
+                                    importer, porownanie, podsumowanie
 backend/scripts/                    skrypty uruchamiane lokalnie przez Igora; demo.py (fixture)
 backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe
