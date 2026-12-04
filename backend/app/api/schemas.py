@@ -61,3 +61,28 @@ class StawkaOut(ApiModel):
     data_od: date
     data_do: date | None
     aneks_ref: str
+
+
+class ImportBatchOut(ApiModel):
+    id: int
+    towarzystwo_id: int
+    okres: Okres
+    plik_hash: str
+    liczba_transakcji: int
+    suma_podstawy: Kwota
+    suma_prowizji_tu: Kwota
+    suma_kontrolna_raportu: Kwota | None
+
+
+class TransakcjaOut(ApiModel):
+    id: int
+    batch_id: int
+    nr_polisy: str
+    produkt_id: int
+    ofwca_id: int
+    data_sprzedazy: date | None
+    typ_polisy: str | None
+    czy_ac: bool
+    czy_korekta: bool
+    podstawa: Kwota
+    prowizja_tu: Kwota
