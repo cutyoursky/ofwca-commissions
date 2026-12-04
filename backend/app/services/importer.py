@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.parsers.uniqa_panel import parse
 from app.services.kwoty import na_grosze
+from app.services.zatwierdzanie import sprawdz_otwarty
 from app.tables import ImportBatch, OfwcaAlias, Produkt, Towarzystwo, Transakcja
 
 
@@ -29,6 +30,7 @@ def importuj_raport(session: Session, path: Path, nazwa_tu: str) -> ImportBatch:
         is not None
     ):
         raise PlikJuzZaimportowany(f"Plik {Path(path).name} był już zaimportowany")
+    sprawdz_otwarty(session, raport.summary.okres)
 
     aliasy = {
         a.alias: a
@@ -91,6 +93,8 @@ def usun_import(session: Session, batch: ImportBatch) -> None:
     """Usuwa import razem z jego transakcjami; ten sam plik mozna potem wgrac ponownie.
 
     Produkty utworzone przy imporcie zostaja (to slownik, moga miec stawki).
+    Okres zatwierdzony -> OkresZatwierdzony.
     """
+    sprawdz_otwarty(session, batch.okres)
     session.execute(delete(Transakcja).where(Transakcja.batch_id == batch.id))
     session.delete(batch)

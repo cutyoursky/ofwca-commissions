@@ -2,10 +2,11 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
-from app.services.importer import importuj_raport
+from app.services.importer import importuj_raport, usun_import
 from app.services.kwoty import na_zlote
 from app.services.podsumowanie import podsumowanie_okresu
 from app.services.rozliczenie import do_wyjasnienia, ocen_import
+from app.services.stawki_edycja import usun_stawke
 from app.services.zatwierdzanie import (
     _transakcje,
     OkresZatwierdzony,
@@ -15,6 +16,7 @@ from app.services.zatwierdzanie import (
     zatwierdzenie_okresu,
 )
 from app.tables import (
+    ImportBatch,
     Ofwca,
     Produkt,
     StawkaTable,
@@ -204,3 +206,68 @@ def test_po_cofnieciu_znow_na_biezaco(po_imporcie):
     session.commit()
 
     assert podsumowanie_okresu(session, SIERPIEN).wyplaty_ofwca == Decimal("1207.00")
+
+
+# ---------- blokady w zatwierdzonym okresie ----------
+
+
+def test_import_za_zatwierdzony_okres_blad_nic_nie_zapisane(po_imporcie, uniqa_plik, monkeypatch):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+    # inny plik (inny hash) z tym samym okresem
+    monkeypatch.setattr("app.services.importer.hash_pliku", lambda path: "inny-plik")
+
+    with pytest.raises(OkresZatwierdzony, match="2026-08"):
+        importuj_raport(session, uniqa_plik, "UNIQA")
+    session.rollback()
+
+    assert len(session.scalars(select(ImportBatch)).all()) == 1
+
+
+def test_usun_import_z_zatwierdzonego_okresu_blad(po_imporcie):
+    session, batch = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+
+    with pytest.raises(OkresZatwierdzony, match="2026-08"):
+        usun_import(session, batch)
+    session.rollback()
+
+    assert session.get(ImportBatch, batch.id) is not None
+
+
+def test_usun_stawke_uzyta_w_zatwierdzonym_rozliczeniu_blad(po_imporcie):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+    uzyta = session.scalars(select(ZatwierdzonaProwizja)).first().stawka
+
+    with pytest.raises(OkresZatwierdzony, match="zamknij"):
+        usun_stawke(session, uzyta)
+
+
+def test_usun_stawke_nieuzyta_ok_mimo_zatwierdzenia(po_imporcie):
+    session, _ = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+    # stawka Jana na SM z 2025 - nieuzyta w sierpniu 2026
+    nieuzyta = session.scalars(select(StawkaTable).where(StawkaTable.aneks_ref == "ANEKS-TEST-0")).one()
+
+    usun_stawke(session, nieuzyta)
+    session.commit()
+
+    assert session.get(StawkaTable, nieuzyta.id) is None
+
+
+def test_po_cofnieciu_mozna_usunac_import(po_imporcie):
+    session, batch = po_imporcie
+    zatwierdz(session, SIERPIEN, DZIS)
+    session.commit()
+    cofnij_zatwierdzenie(session, SIERPIEN)
+    session.commit()
+
+    usun_import(session, batch)
+    session.commit()
+
+    assert session.get(ImportBatch, batch.id) is None

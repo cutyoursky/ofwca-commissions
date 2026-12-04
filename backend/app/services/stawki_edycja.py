@@ -12,7 +12,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.services.kwoty import na_setne
-from app.tables import Ofwca, Produkt, RodzajOfwca, StawkaTable
+from app.services.zatwierdzanie import OkresZatwierdzony
+from app.tables import Ofwca, Produkt, RodzajOfwca, StawkaTable, ZatwierdzonaProwizja
 
 TYPY_POLISY = (None, "nowa", "wznowienie")
 
@@ -114,5 +115,15 @@ def zmien_stawke(session: Session, stawka: StawkaTable, dane: DaneStawki) -> Sta
 
 
 def usun_stawke(session: Session, stawka: StawkaTable) -> None:
+    """Stawka uzyta w zatwierdzonym rozliczeniu -> OkresZatwierdzony (to historia; zamknij ja data do)."""
+    uzycie = session.scalars(
+        select(ZatwierdzonaProwizja).where(ZatwierdzonaProwizja.stawka_id == stawka.id)
+    ).first()
+    if uzycie is not None:
+        raise OkresZatwierdzony(
+            f"Stawka {stawka.aneks_ref} jest użyta w zatwierdzonym rozliczeniu za "
+            f"{uzycie.zatwierdzenie.okres:%Y-%m} – nie można jej usunąć; "
+            "zamknij ją datą do, jeśli już nie obowiązuje"
+        )
     session.delete(stawka)
     session.flush()
