@@ -67,3 +67,13 @@ def baza_url(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(UNIQA_FIXTURE.parent))
     monkeypatch.setenv("DATABASE_URL", url)
     return url
+
+
+@pytest.fixture
+def api(baza_url):
+    """Klient HTTP do aplikacji FastAPI podpietej do bazy testowej z seedem."""
+    from app.api.main import create_app
+    from fastapi.testclient import TestClient
+
+    with TestClient(create_app(baza_url)) as klient:
+        yield klient
