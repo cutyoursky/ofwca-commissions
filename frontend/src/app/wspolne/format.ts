@@ -27,3 +27,11 @@ const LICZBA = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 });
 export function formatujProcent(procent: number): string {
   return `${LICZBA.format(procent)}%`;
 }
+
+const MIESIAC_ROK = new Intl.DateTimeFormat('pl-PL', { month: 'long', year: 'numeric' });
+
+/** Okres 'YYYY-MM' -> 'sierpień 2026' */
+export function formatujOkres(okres: string): string {
+  const [rok, miesiac] = okres.split('-').map(Number);
+  return MIESIAC_ROK.format(new Date(rok, miesiac - 1, 1));
+}

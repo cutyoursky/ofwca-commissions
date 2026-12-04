@@ -1,4 +1,4 @@
-import { KwotaPipe, formatujKwote, formatujProcent } from './format';
+import { KwotaPipe, formatujKwote, formatujOkres, formatujProcent } from './format';
 
 // Intl wstawia twarde spacje; w testach porownujemy po zamianie na zwykle
 const zwykleSpacje = (s: string) => s.replace(/\s/g, ' ');
@@ -28,5 +28,15 @@ describe('formatujProcent', () => {
 
   it('ulamek z przecinkiem', () => {
     expect(zwykleSpacje(formatujProcent(12.5))).toBe('12,5%');
+  });
+});
+
+describe('formatujOkres', () => {
+  it('YYYY-MM -> nazwa miesiaca i rok', () => {
+    expect(formatujOkres('2026-08')).toBe('sierpień 2026');
+  });
+
+  it('styczen (miesiac 01)', () => {
+    expect(formatujOkres('2027-01')).toBe('styczeń 2027');
   });
 });

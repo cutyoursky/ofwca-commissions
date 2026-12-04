@@ -1,0 +1,38 @@
+<div class="przyciski">
+  <a mat-button class="powrot" routerLink="/rozliczenie" [queryParams]="{ okres: okres() }">
+    <mat-icon>arrow_back</mat-icon> Rozliczenie
+  </a>
+  @if (rozliczenie()) {
+    <button mat-flat-button type="button" (click)="drukuj()">
+      <mat-icon>print</mat-icon> Drukuj / PDF
+    </button>
+  }
+</div>
+
+@if (blad(); as komunikat) {
+  <p class="blad" role="alert">{{ komunikat }}</p>
+}
+
+@if (rozliczenie(); as r) {
+  <article class="nota">
+    <h1>Nota prowizyjna – {{ okresSlownie() }}</h1>
+    <p class="wystawiono">Data wystawienia: {{ dataWystawienia }}</p>
+
+    <p>Dla:</p>
+    <p class="odbiorca">{{ r.ofwcaNazwa }}</p>
+
+    <dl>
+      <dt>Liczba transakcji</dt>
+      <dd>{{ r.liczbaTransakcji }}</dd>
+      <dt>Podstawa naliczenia prowizji</dt>
+      <dd>{{ r.sumaPodstawy | kwota }}</dd>
+      <dt class="razem">Prowizja do wypłaty</dt>
+      <dd class="razem">{{ r.kwota | kwota }}</dd>
+    </dl>
+
+    <p class="uwaga">
+      Prowizja naliczona wg stawek z aneksów obowiązujących w dniu sprzedaży polisy, dla
+      transakcji z raportów towarzystw ubezpieczeniowych za {{ okresSlownie() }}.
+    </p>
+  </article>
+}

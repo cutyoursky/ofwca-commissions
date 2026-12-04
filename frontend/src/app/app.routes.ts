@@ -20,6 +20,11 @@ export const routes: Routes = [
       import('./ekrany/rozliczenie/rozliczenie').then((m) => m.EkranRozliczenie),
   },
   {
+    path: 'rozliczenie/:okres/nota/:ofwcaId',
+    title: 'Nota prowizyjna',
+    loadComponent: () => import('./ekrany/nota/nota').then((m) => m.EkranNota),
+  },
+  {
     path: 'stawki',
     title: 'Stawki',
     loadComponent: () => import('./ekrany/stawki/stawki').then((m) => m.EkranStawki),

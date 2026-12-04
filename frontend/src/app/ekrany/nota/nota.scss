@@ -1,0 +1,53 @@
+.przyciski {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.nota {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.wystawiono,
+.uwaga {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.odbiorca {
+  font: var(--mat-sys-title-large);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 24px;
+  margin: 24px 0;
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.razem {
+  padding-top: 8px;
+  border-top: 1px solid var(--mat-sys-outline);
+  font-weight: 600;
+}
+
+@media print {
+  .przyciski {
+    display: none;
+  }
+
+  .nota {
+    border: none;
+    padding: 0;
+  }
+}
