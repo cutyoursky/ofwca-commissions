@@ -1,9 +1,13 @@
 // ============================================================
 // models.ts – kontrakt danych: frontend <-> backend
-// WERSJA v0.4 – zgodna z bazą z etapu 2, API z etapu 3 i ekranem 'Do wyjaśnienia'.
+// WERSJA v0.5 – zgodna z bazą z etapu 2, API z etapu 3, ekranami 'Do wyjaśnienia' i 'Stawki'.
 // Weryfikowana po każdym nowym parserze.
 // Do czasu powstania frontendu leży w docs/models.ts
 // Nazwy pól w camelCase (backend mapuje je ze snake_case)
+//
+// Zmiany względem v0.4:
+// - StawkaZapis + POST / PUT / DELETE /api/stawki – edycja stawek
+// - błędy walidacji danych wejściowych też jako { detail: string }
 //
 // Zmiany względem v0.3:
 // - Transakcja: stawkaId, prowizjaOfwca, problemy – wynik przypisania stawki
@@ -92,6 +96,14 @@ export interface Stawka {
   aneksRef: string;         // np. 'Aneks 3 z 2026-05-01'
 }
 
+// Dane stawki wysyłane przy dodawaniu / zmianie (Stawka bez id).
+// Backend odrzuca (422): osobę spoza rodzaj = 'ofwca', procent <= 0 albo > 100
+// lub z więcej niż 2 miejscami po przecinku, dataDo < dataOd, pusty aneksRef
+// oraz stawkę, która NAKŁADA SIĘ na inną stawkę tej osoby i produktu
+// (wspólny typ polisy, AC i choć jeden dzień) – bo wtedy program nie wybrałby stawki.
+// Nowy aneks = najpierw zamknij starą stawkę (dataDo), potem dodaj nową.
+export type StawkaZapis = Omit<Stawka, 'id'>;
+
 // ---------- Import raportu ----------
 // Import przechodzi w całości albo wcale. Odrzucany, gdy:
 // - ten sam plik był już zaimportowany (409),
@@ -175,6 +187,9 @@ export interface PodsumowanieMiesiaca {
 // GET  /api/produkty?towarzystwoId=       -> Produkt[]
 // GET  /api/ofwca                         -> Ofwca[]
 // GET  /api/stawki?ofwcaId=&produktId=    -> Stawka[]
+// POST /api/stawki        body StawkaZapis -> 201 Stawka | 422 BladApi
+// PUT  /api/stawki/{id}   body StawkaZapis -> Stawka     | 404 | 422 BladApi
+// DELETE /api/stawki/{id}                  -> 204        | 404 BladApi
 // GET  /api/importy                       -> ImportBatch[]   (najnowszy okres pierwszy)
 // POST /api/importy  multipart: plik, towarzystwoId
 //                                         -> 201 ImportBatch | 409 | 422 BladApi

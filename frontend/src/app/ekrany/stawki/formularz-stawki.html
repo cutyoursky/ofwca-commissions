@@ -1,0 +1,78 @@
+<h2 mat-dialog-title>{{ tytul }}</h2>
+
+<mat-dialog-content>
+  <form [formGroup]="formularz" class="pola" (ngSubmit)="zapisz()" id="formularz-stawki">
+    <mat-form-field>
+      <mat-label>OFWCA</mat-label>
+      <mat-select formControlName="ofwcaId">
+        @for (o of dane.osoby; track o.id) {
+          <mat-option [value]="o.id">{{ o.imieNazwisko }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Wybierz osobę</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Produkt</mat-label>
+      <mat-select formControlName="produktId">
+        @for (p of dane.produkty; track p.id) {
+          <mat-option [value]="p.id">{{ nazwaProduktu(p) }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Wybierz produkt</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Typ polisy</mat-label>
+      <mat-select formControlName="typPolisy">
+        <mat-option [value]="null">dowolny</mat-option>
+        <mat-option value="nowa">nowa</mat-option>
+        <mat-option value="wznowienie">wznowienie</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>AC</mat-label>
+      <mat-select formControlName="czyAc">
+        <mat-option [value]="null">dowolne</mat-option>
+        <mat-option [value]="true">z AC</mat-option>
+        <mat-option [value]="false">bez AC</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Stawka (%)</mat-label>
+      <input matInput type="number" step="0.01" min="0.01" max="100" formControlName="procent" />
+      <mat-error>Podaj stawkę od 0,01 do 100</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Aneks</mat-label>
+      <input matInput formControlName="aneksRef" placeholder="np. Aneks 3 z 2026-05-01" />
+      <mat-error>Podaj aneks, z którego pochodzi stawka</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Obowiązuje od</mat-label>
+      <input matInput type="date" formControlName="dataOd" />
+      <mat-error>Podaj datę</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Obowiązuje do</mat-label>
+      <input matInput type="date" formControlName="dataDo" />
+      <mat-hint>puste = obowiązuje nadal</mat-hint>
+    </mat-form-field>
+  </form>
+
+  @if (blad(); as komunikat) {
+    <p class="blad" role="alert">{{ komunikat }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Anuluj</button>
+  <button mat-flat-button type="submit" form="formularz-stawki" [disabled]="zapisywanie()">
+    Zapisz
+  </button>
+</mat-dialog-actions>

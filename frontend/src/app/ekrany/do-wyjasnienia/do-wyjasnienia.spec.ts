@@ -1,10 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../../api/api';
 import { ImportBatch, Transakcja } from '../../api/models';
 import { formatujKwote, wskazowkaProblemu } from '../../wspolne/format';
+import { FormularzStawki } from '../stawki/formularz-stawki';
 import { EkranDoWyjasnienia } from './do-wyjasnienia';
 
 const BEZ_DATY: Transakcja = {
@@ -47,15 +49,20 @@ function mockApi() {
   };
 }
 
-async function utworz(api = mockApi()) {
+function mockOkno(wynik: unknown) {
+  return { open: vi.fn(() => ({ afterClosed: () => of(wynik) })) };
+}
+
+async function utworz(api = mockApi(), okno = mockOkno(undefined)) {
   TestBed.configureTestingModule({
     imports: [EkranDoWyjasnienia],
     providers: [{ provide: ApiService, useValue: api }, provideRouter([])],
   });
+  TestBed.overrideProvider(MatDialog, { useValue: okno });
   const fixture = TestBed.createComponent(EkranDoWyjasnienia);
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, api, el: fixture.nativeElement as HTMLElement };
+  return { fixture, api, okno, el: fixture.nativeElement as HTMLElement };
 }
 
 const tekst = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -87,8 +94,45 @@ describe('EkranDoWyjasnienia', () => {
 
   it('link do transakcji importu', async () => {
     const { el } = await utworz();
-    expect(el.querySelector('tr.wiersz-problemu a')?.getAttribute('href')).toBe(
+    expect(el.querySelector('tr.wiersz-problemu a.do-importu')?.getAttribute('href')).toBe(
       '/import/4/transakcje',
+    );
+  });
+
+  it('brak daty: bez przycisku Dodaj stawke', async () => {
+    const { el } = await utworz();
+    expect(el.querySelector('tr.wiersz-problemu button.dodaj-stawke')).toBeNull();
+  });
+
+  it('brak stawki: Dodaj stawke otwiera formularz z osoba, produktem i data sprzedazy', async () => {
+    const api = mockApi();
+    const brakStawki = { ...BEZ_DATY, dataSprzedazy: '2026-08-14', problemy: ['brak_stawki' as const] };
+    api.doWyjasnienia = vi.fn(() => of([brakStawki]));
+    const { el, okno } = await utworz(api, mockOkno({ id: 1 }));
+
+    (el.querySelector('tr.wiersz-problemu button.dodaj-stawke') as HTMLButtonElement).click();
+
+    expect(okno.open).toHaveBeenCalledWith(
+      FormularzStawki,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          osoby: [expect.objectContaining({ id: 30 })],
+          wstepne: { ofwcaId: 30, produktId: 20, dataOd: '2026-08-14' },
+        }),
+      }),
+    );
+    // po zapisie stawki lista problemow jest pobierana od nowa
+    expect(api.doWyjasnienia).toHaveBeenCalledTimes(2);
+  });
+
+  it('kilka stawek: link do stawek tej osoby i produktu', async () => {
+    const api = mockApi();
+    api.doWyjasnienia = vi.fn(() =>
+      of([{ ...BEZ_DATY, dataSprzedazy: '2026-08-14', problemy: ['kilka_stawek' as const] }]),
+    );
+    const { el } = await utworz(api);
+    expect(el.querySelector('tr.wiersz-problemu a.do-stawek')?.getAttribute('href')).toBe(
+      '/stawki?ofwcaId=30&produktId=20',
     );
   });
 

@@ -1,5 +1,13 @@
-<h1>Stawki</h1>
-<p class="pusto">Stawki z aneksów. Puste pole (dowolny / dowolne) pasuje do każdej transakcji.</p>
+<div class="naglowek">
+  <h1>Stawki</h1>
+  <button mat-flat-button type="button" class="dodaj" (click)="dodaj()">
+    <mat-icon>add</mat-icon> Dodaj stawkę
+  </button>
+</div>
+<p class="pusto">
+  Stawki z aneksów. „Dowolny / dowolne” pasuje do każdej transakcji. Nowy aneks: zamknij starą
+  stawkę datą „do”, potem dodaj nową.
+</p>
 
 <section class="filtry">
   <mat-form-field>
@@ -66,6 +74,17 @@
     <ng-container matColumnDef="aneks">
       <th mat-header-cell *matHeaderCellDef>Aneks</th>
       <td mat-cell *matCellDef="let w">{{ w.aneks }}</td>
+    </ng-container>
+    <ng-container matColumnDef="akcje">
+      <th mat-header-cell *matHeaderCellDef></th>
+      <td mat-cell *matCellDef="let w" class="akcje">
+        <button mat-icon-button type="button" aria-label="Zmień stawkę" (click)="zmien(w.id)">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button type="button" aria-label="Usuń stawkę" (click)="usun(w.id)">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </td>
     </ng-container>
 
     <tr mat-header-row *matHeaderRowDef="kolumny; sticky: true"></tr>

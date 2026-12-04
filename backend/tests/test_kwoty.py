@@ -1,5 +1,5 @@
 from decimal import Decimal
-from app.services.kwoty import na_grosze, na_zlote
+from app.services.kwoty import na_grosze, na_setne, na_zlote
 import pytest
 
 def test_na_grosze_zwykla_kwota():
@@ -25,3 +25,16 @@ def test_na_zlote_grosze_i_minus():
 
 def test_na_zlote_odwrotnosc_na_grosze():
     assert na_grosze(na_zlote(80925)) == 80925
+
+
+def test_na_setne_calkowity_procent():
+    assert na_setne(Decimal("9")) == 900
+
+
+def test_na_setne_dwa_miejsca():
+    assert na_setne(Decimal("12.35")) == 1235
+
+
+def test_na_setne_trzy_miejsca_blad():
+    with pytest.raises(ValueError, match="więcej niż 2 miejsca"):
+        na_setne(Decimal("12.345"))

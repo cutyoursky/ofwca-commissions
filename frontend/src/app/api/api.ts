@@ -9,6 +9,7 @@ import {
   PodsumowanieMiesiaca,
   Produkt,
   Stawka,
+  StawkaZapis,
   Towarzystwo,
   Transakcja,
 } from './models';
@@ -34,6 +35,18 @@ export class ApiService {
 
   stawki(filtr: { ofwcaId?: Id; produktId?: Id } = {}): Observable<Stawka[]> {
     return this.http.get<Stawka[]>('/api/stawki', { params: parametry(filtr) });
+  }
+
+  dodajStawke(dane: StawkaZapis): Observable<Stawka> {
+    return this.http.post<Stawka>('/api/stawki', dane);
+  }
+
+  zmienStawke(id: Id, dane: StawkaZapis): Observable<Stawka> {
+    return this.http.put<Stawka>(`/api/stawki/${id}`, dane);
+  }
+
+  usunStawke(id: Id): Observable<void> {
+    return this.http.delete<void>(`/api/stawki/${id}`);
   }
 
   importy(): Observable<ImportBatch[]> {

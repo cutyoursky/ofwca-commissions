@@ -3,6 +3,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { ApiService, komunikatBledu } from './api';
+import { StawkaZapis } from './models';
+
+const ZAPIS: StawkaZapis = {
+  ofwcaId: 1,
+  produktId: 2,
+  typPolisy: null,
+  czyAc: true,
+  procent: 12.5,
+  dataOd: '2026-01-01',
+  dataDo: null,
+  aneksRef: 'ANEKS',
+};
 
 describe('ApiService', () => {
   let api: ApiService;
@@ -45,6 +57,28 @@ describe('ApiService', () => {
     http.expectOne('/api/stawki').flush([]);
     http.expectOne('/api/stawki?ofwcaId=2').flush([]);
     http.expectOne('/api/stawki?ofwcaId=2&produktId=5').flush([]);
+  });
+
+  it('dodajStawke: POST /api/stawki z danymi', () => {
+    api.dodajStawke(ZAPIS).subscribe();
+    const req = http.expectOne({ method: 'POST', url: '/api/stawki' });
+    expect(req.request.body).toEqual(ZAPIS);
+    req.flush({ id: 1, ...ZAPIS });
+  });
+
+  it('zmienStawke: PUT /api/stawki/{id} z danymi', () => {
+    api.zmienStawke(3, ZAPIS).subscribe();
+    const req = http.expectOne({ method: 'PUT', url: '/api/stawki/3' });
+    expect(req.request.body).toEqual(ZAPIS);
+    req.flush({ id: 3, ...ZAPIS });
+  });
+
+  it('usunStawke: DELETE /api/stawki/{id}', () => {
+    api.usunStawke(3).subscribe();
+    http.expectOne({ method: 'DELETE', url: '/api/stawki/3' }).flush(null, {
+      status: 204,
+      statusText: 'No Content',
+    });
   });
 
   it('importy: GET /api/importy', () => {

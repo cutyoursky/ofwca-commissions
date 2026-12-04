@@ -4,6 +4,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.services.kwoty import na_setne
 from app.services.stawki import load_stawki
 from app.tables import Ofwca, OfwcaAlias, Produkt, RodzajOfwca, StawkaTable, Towarzystwo
 
@@ -53,11 +54,10 @@ def seed_stawki(session: Session, path: Path, nazwa_tu: str):
         if kod not in produkty:
             produkty[kod] = Produkt(kod_produktu=kod, towarzystwo=tu)
 
-        setne = s.procent * 100
-        if setne != setne.to_integral_value():
-            raise ValueError(
-                f"Stawka {s.procent}% dla {s.ofwca_alias} ma więcej niż 2 miejsca po przecinku"
-            )
+        try:
+            setne = na_setne(s.procent)
+        except ValueError as blad:
+            raise ValueError(f"{blad} (OFWCA {s.ofwca_alias})") from blad
 
         session.add(
             StawkaTable(
@@ -65,7 +65,7 @@ def seed_stawki(session: Session, path: Path, nazwa_tu: str):
                 produkt=produkty[kod],
                 typ_polisy=s.typ_polisy,
                 czy_ac=s.czy_ac,
-                procent_setne=int(setne),
+                procent_setne=setne,
                 data_od=s.data_od,
                 data_do=s.data_do,
                 aneks_ref=s.aneks_ref,

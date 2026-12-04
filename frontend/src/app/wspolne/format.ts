@@ -45,11 +45,12 @@ const OPIS_PROBLEMU: Record<ProblemTransakcji, string> = {
 const WSKAZOWKA_PROBLEMU: Record<ProblemTransakcji, string> = {
   brak_stawki:
     'Żadna stawka nie pasuje: dodaj stawkę z aneksu dla tej OFWCA i produktu, ' +
-    'obowiązującą w dniu sprzedaży (z AC / bez AC, typ polisy).',
+    'obowiązującą w dniu sprzedaży (przycisk „Dodaj stawkę”).',
   brak_daty:
     'Raport TU nie podał daty sprzedaży, a stawka zależy od daty – sprawdź polisę w systemie TU.',
   kilka_stawek:
-    'Pasuje więcej niż jedna stawka – aneksy nakładają się; popraw daty obowiązywania stawek.',
+    'Pasuje więcej niż jedna stawka – aneksy nakładają się; popraw daty obowiązywania stawek ' +
+    '(przycisk „Stawki”).',
 };
 
 export function opisProblemu(problem: ProblemTransakcji): string {
