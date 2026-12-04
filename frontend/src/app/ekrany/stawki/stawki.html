@@ -1,0 +1,74 @@
+<h1>Stawki</h1>
+<p class="pusto">Stawki z aneksów. Puste pole (dowolny / dowolne) pasuje do każdej transakcji.</p>
+
+<section class="filtry">
+  <mat-form-field>
+    <mat-label>OFWCA</mat-label>
+    <mat-select [value]="filtr().ofwcaId" (valueChange)="ustawFiltr({ ofwcaId: $event })">
+      <mat-option [value]="undefined">wszyscy</mat-option>
+      @for (o of osobyDoFiltra(); track o.id) {
+        <mat-option [value]="o.id">{{ o.imieNazwisko }}{{ o.aktywny ? '' : ' (nieaktywny)' }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Produkt</mat-label>
+    <mat-select [value]="filtr().produktId" (valueChange)="ustawFiltr({ produktId: $event })">
+      <mat-option [value]="undefined">wszystkie</mat-option>
+      @for (p of produkty(); track p.id) {
+        <mat-option [value]="p.id">{{ p.kodProduktu }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</section>
+
+@if (blad(); as komunikat) {
+  <p class="blad" role="alert">{{ komunikat }}</p>
+}
+
+@if (wiersze().length === 0) {
+  <p class="pusto">Brak stawek dla wybranego filtra.</p>
+} @else {
+  <table mat-table [dataSource]="wiersze()">
+    <ng-container matColumnDef="ofwca">
+      <th mat-header-cell *matHeaderCellDef>OFWCA</th>
+      <td mat-cell *matCellDef="let w">{{ w.ofwca }}</td>
+    </ng-container>
+    <ng-container matColumnDef="tu">
+      <th mat-header-cell *matHeaderCellDef>TU</th>
+      <td mat-cell *matCellDef="let w">{{ w.tu }}</td>
+    </ng-container>
+    <ng-container matColumnDef="produkt">
+      <th mat-header-cell *matHeaderCellDef>Produkt</th>
+      <td mat-cell *matCellDef="let w">{{ w.produkt }}</td>
+    </ng-container>
+    <ng-container matColumnDef="typ">
+      <th mat-header-cell *matHeaderCellDef>Typ polisy</th>
+      <td mat-cell *matCellDef="let w">{{ w.typ }}</td>
+    </ng-container>
+    <ng-container matColumnDef="ac">
+      <th mat-header-cell *matHeaderCellDef>AC</th>
+      <td mat-cell *matCellDef="let w">{{ w.ac }}</td>
+    </ng-container>
+    <ng-container matColumnDef="procent">
+      <th mat-header-cell *matHeaderCellDef class="liczba">Stawka</th>
+      <td mat-cell *matCellDef="let w" class="liczba">{{ w.procent }}</td>
+    </ng-container>
+    <ng-container matColumnDef="od">
+      <th mat-header-cell *matHeaderCellDef>Od</th>
+      <td mat-cell *matCellDef="let w">{{ w.od }}</td>
+    </ng-container>
+    <ng-container matColumnDef="do">
+      <th mat-header-cell *matHeaderCellDef>Do</th>
+      <td mat-cell *matCellDef="let w">{{ w.do }}</td>
+    </ng-container>
+    <ng-container matColumnDef="aneks">
+      <th mat-header-cell *matHeaderCellDef>Aneks</th>
+      <td mat-cell *matCellDef="let w">{{ w.aneks }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="kolumny; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: kolumny" class="wiersz-stawki"></tr>
+  </table>
+}

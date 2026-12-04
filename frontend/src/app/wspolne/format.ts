@@ -20,3 +20,10 @@ export class KwotaPipe implements PipeTransform {
     return formatujKwote(kwota);
   }
 }
+
+const LICZBA = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 2 });
+
+/** Stawka.procent: 9 -> '9%', 12.5 -> '12,5%' */
+export function formatujProcent(procent: number): string {
+  return `${LICZBA.format(procent)}%`;
+}

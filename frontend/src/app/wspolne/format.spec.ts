@@ -1,4 +1,4 @@
-import { KwotaPipe, formatujKwote } from './format';
+import { KwotaPipe, formatujKwote, formatujProcent } from './format';
 
 // Intl wstawia twarde spacje; w testach porownujemy po zamianie na zwykle
 const zwykleSpacje = (s: string) => s.replace(/\s/g, ' ');
@@ -18,5 +18,15 @@ describe('formatujKwote', () => {
 
   it('pipe kwota uzywa tej samej funkcji', () => {
     expect(new KwotaPipe().transform(809.25)).toBe(formatujKwote(809.25));
+  });
+});
+
+describe('formatujProcent', () => {
+  it('liczba calkowita', () => {
+    expect(zwykleSpacje(formatujProcent(9))).toBe('9%');
+  });
+
+  it('ulamek z przecinkiem', () => {
+    expect(zwykleSpacje(formatujProcent(12.5))).toBe('12,5%');
   });
 });
