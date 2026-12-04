@@ -1,6 +1,5 @@
 """Importy raportow: upload pliku, lista importow, transakcje importu."""
 
-import os
 import tempfile
 from pathlib import Path
 from typing import Annotated
@@ -70,23 +69,22 @@ def importuj(
             f"Brak parsera dla {tu.nazwa} ({tu.parser_key})",
         )
 
-    # importer czyta plik ze sciezki: zapisujemy upload do pliku tymczasowego
-    # (delete=False, bo Windows nie pozwala otworzyc otwartego pliku drugi raz)
-    with tempfile.NamedTemporaryFile(suffix=Path(plik.filename or "").suffix, delete=False) as tmp:
-        tmp.write(plik.file.read())
-    try:
-        batch = importuj_raport(session, Path(tmp.name), tu.nazwa)
-        session.commit()
-    except PlikJuzZaimportowany as blad:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(blad)) from blad
-    except ValueError as blad:
-        # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac;
-        # KeyError itp. to bledy w kodzie -> 500, nie 422
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nie udało się zaimportować: {blad}"
-        ) from blad
-    finally:
-        os.unlink(tmp.name)
+    # importer czyta plik ze sciezki: zapisujemy upload w katalogu tymczasowym
+    # pod nazwa od uzytkownika (komunikaty bledow podaja te nazwe, nie losowa)
+    with tempfile.TemporaryDirectory() as katalog:
+        sciezka = Path(katalog) / (Path(plik.filename or "").name or "raport")
+        sciezka.write_bytes(plik.file.read())
+        try:
+            batch = importuj_raport(session, sciezka, tu.nazwa)
+            session.commit()
+        except PlikJuzZaimportowany as blad:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(blad)) from blad
+        except ValueError as blad:
+            # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac;
+            # KeyError itp. to bledy w kodzie -> 500, nie 422
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nie udało się zaimportować: {blad}"
+            ) from blad
 
     return _importy_out(session, [batch])[0]
 

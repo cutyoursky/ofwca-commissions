@@ -62,6 +62,13 @@ def test_import_ten_sam_plik_409(api, zaimportowany):
     assert len(api.get("/api/importy").json()) == 1
 
 
+def test_import_ten_sam_plik_409_nazwa_wgranego_pliku(api, zaimportowany):
+    """Komunikat podaje nazwe pliku od uzytkownika, nie nazwe pliku tymczasowego."""
+    odpowiedz = _wyslij(api, _id_tu(api), nazwa="sierpien.xlsx")
+
+    assert odpowiedz.json()["detail"] == "Plik sierpien.xlsx był już zaimportowany"
+
+
 def test_import_nieznane_aliasy_422_nic_nie_zapisane(api, baza_url):
     # nowe TU bez zadnych aliasow: wszystkie osoby z raportu sa nieznane
     _dodaj_tu(baza_url, "UNIQA TEST", "uniqa_panel")
