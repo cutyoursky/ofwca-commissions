@@ -106,3 +106,28 @@ class Transakcja(Base):
     czy_korekta: Mapped[bool]
     podstawa_grosze: Mapped[int]
     prowizja_tu_grosze: Mapped[int]
+
+
+class Zatwierdzenie(Base):
+    """Zatwierdzone (zamrozone) rozliczenie miesiaca; brak wiersza = szkic."""
+
+    __tablename__ = "zatwierdzenie"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    okres: Mapped[date] = mapped_column(unique=True)
+    data_zatwierdzenia: Mapped[date]
+
+
+class ZatwierdzonaProwizja(Base):
+    """Prowizja OFWCA za transakcje zapisana przy zatwierdzeniu - pozniejsza zmiana stawek jej nie zmienia."""
+
+    __tablename__ = "zatwierdzona_prowizja"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    zatwierdzenie_id: Mapped[int] = mapped_column(ForeignKey("zatwierdzenie.id"))
+    zatwierdzenie: Mapped["Zatwierdzenie"] = relationship()
+    transakcja_id: Mapped[int] = mapped_column(ForeignKey("transakcja.id"), unique=True)
+    transakcja: Mapped["Transakcja"] = relationship()
+    stawka_id: Mapped[int] = mapped_column(ForeignKey("stawka.id"))
+    stawka: Mapped["StawkaTable"] = relationship()
+    prowizja_grosze: Mapped[int]

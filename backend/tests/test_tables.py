@@ -9,7 +9,9 @@ from app.tables import (
     RodzajOfwca,
     StawkaTable,
     Towarzystwo,
-    Transakcja
+    Transakcja,
+    ZatwierdzonaProwizja,
+    Zatwierdzenie,
 )
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -256,3 +258,34 @@ def test_transakcja_bez_ofwca_blad(session):
     session.add(tx)
     with pytest.raises(IntegrityError):
         session.commit()
+
+
+def test_zatwierdzenie_okres_unikalny(session):
+    session.add(Zatwierdzenie(okres=date(2026, 8, 1), data_zatwierdzenia=date(2026, 9, 5)))
+    session.commit()
+    session.add(Zatwierdzenie(okres=date(2026, 8, 1), data_zatwierdzenia=date(2026, 9, 6)))
+
+    with pytest.raises(IntegrityError):
+        session.commit()
+
+
+def test_zatwierdzona_prowizja_relacje(session):
+    t = Towarzystwo(nazwa="UNIQA", parser_key="uniqa_panel")
+    o = Ofwca(imie_nazwisko="Jan Testowy")
+    p = Produkt(kod_produktu="CP UNIQA", towarzystwo=t)
+    st = StawkaTable(ofwca=o, produkt=p, procent_setne=900, data_od=date(2026, 1, 1), aneks_ref="A")
+    b = ImportBatch(towarzystwo=t, okres=date(2026, 8, 1), plik_hash="h")
+    tr = Transakcja(
+        batch=b, produkt=p, ofwca=o, nr_polisy="900000001", data_sprzedazy=date(2026, 8, 3),
+        typ_polisy=None, czy_ac=False, czy_korekta=False, podstawa_grosze=100000,
+        prowizja_tu_grosze=11000,
+    )
+    z = Zatwierdzenie(okres=date(2026, 8, 1), data_zatwierdzenia=date(2026, 9, 5))
+    session.add(ZatwierdzonaProwizja(zatwierdzenie=z, transakcja=tr, stawka=st, prowizja_grosze=9000))
+    session.commit()
+
+    zp = session.scalars(select(ZatwierdzonaProwizja)).one()
+    assert zp.transakcja.nr_polisy == "900000001"
+    assert zp.stawka.aneks_ref == "A"
+    assert zp.zatwierdzenie.okres == date(2026, 8, 1)
+    assert zp.prowizja_grosze == 9000
