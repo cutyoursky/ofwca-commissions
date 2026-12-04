@@ -205,3 +205,32 @@ def test_lista_importow_najnowszy_okres_pierwszy_sumy_osobno(api, zaimportowany,
     assert wrzesien["sumaProwizjiTu"] == 110
     assert wrzesien["sumaKontrolnaRaportu"] is None
     assert lista[1] == zaimportowany
+
+
+def test_import_plik_bez_wymaganej_kolumny_422(api, tmp_path):
+    from openpyxl import load_workbook
+
+    wb = load_workbook(RAPORT)
+    ws = wb["Plik prowizyjny"]
+    ws.delete_cols(next(c.column for c in ws[2] if c.value == "OFWCA"))
+    plik = tmp_path / "bez_ofwca.xlsx"
+    wb.save(plik)
+
+    odpowiedz = _wyslij(api, _id_tu(api), tresc=plik.read_bytes())
+
+    assert odpowiedz.status_code == 422
+    assert "Brak kolumn: OFWCA" in odpowiedz.json()["detail"]
+    assert api.get("/api/importy").json() == []
+
+
+def test_import_key_error_to_blad_programu_nie_422(api, monkeypatch):
+    """KeyError z serwisu to bug w kodzie: nie zamieniamy go na 422."""
+    import app.api.importy as importy
+
+    def zepsuty(*args, **kwargs):
+        raise KeyError("bug")
+
+    monkeypatch.setattr(importy, "importuj_raport", zepsuty)
+
+    with pytest.raises(KeyError):
+        _wyslij(api, _id_tu(api))

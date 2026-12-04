@@ -79,8 +79,9 @@ def importuj(
         session.commit()
     except PlikJuzZaimportowany as blad:
         raise HTTPException(status.HTTP_409_CONFLICT, str(blad)) from blad
-    except (ValueError, KeyError) as blad:
-        # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac
+    except ValueError as blad:
+        # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac;
+        # KeyError itp. to bledy w kodzie -> 500, nie 422
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nie udało się zaimportować: {blad}"
         ) from blad

@@ -48,6 +48,12 @@ def read_sheet(path: Path) -> pd.DataFrame:
     df = pd.read_excel(path, sheet_name=SHEET_NAME, header=1)
     df.columns = df.columns.str.strip()
 
+    brakujace = [c for c in REQUIRED_COLUMNS if c not in df.columns]
+    if brakujace:
+        raise ValueError(
+            f"Brak kolumn: {', '.join(brakujace)} - to nie jest raport UNIQA Panel Agenta?"
+        )
+
     return df
 
 

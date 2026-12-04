@@ -2,6 +2,8 @@ from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from app.parsers.uniqa_panel import (
     REQUIRED_COLUMNS,
     _row_to_transaction,
@@ -100,3 +102,23 @@ def test_row2_czy_ac_true(transactions):
 
 def test_row1_czy_ac_false(transactions):
     assert transactions[0].czy_ac is False
+
+
+def _bez_kolumny(tmp_path: Path, naglowek: str) -> Path:
+    """Kopia fixture bez jednej kolumny (naglowki sa w wierszu 2)."""
+    from openpyxl import load_workbook
+
+    wb = load_workbook(FIXTURE)
+    ws = wb["Plik prowizyjny"]
+    nr = next(c.column for c in ws[2] if c.value and str(c.value).strip() == naglowek)
+    ws.delete_cols(nr)
+    wynik = tmp_path / "bez_kolumny.xlsx"
+    wb.save(wynik)
+    return wynik
+
+
+def test_parse_brak_wymaganej_kolumny_value_error_z_nazwa(tmp_path):
+    plik = _bez_kolumny(tmp_path, "Inkaso AC")
+
+    with pytest.raises(ValueError, match="Brak kolumn: Inkaso AC"):
+        parse(plik)
