@@ -1,0 +1,77 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
+import { ApiService, komunikatBledu } from '../../api/api';
+import { Okres, PodsumowanieMiesiaca } from '../../api/models';
+import { KwotaPipe } from '../../wspolne/format';
+
+@Component({
+  selector: 'app-ekran-rozliczenie',
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatSelectModule,
+    MatTableModule,
+    RouterLink,
+    KwotaPipe,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './rozliczenie.html',
+  styleUrl: './rozliczenie.scss',
+})
+export class EkranRozliczenie implements OnInit {
+  private readonly api = inject(ApiService);
+
+  /** ?okres=YYYY-MM z adresu (powrot z noty); bez niego najnowszy okres z importow */
+  readonly okres = input<Okres>();
+
+  protected readonly okresy = signal<Okres[]>([]);
+  protected readonly wybranyOkres = signal<Okres | null>(null);
+  protected readonly podsumowanie = signal<PodsumowanieMiesiaca | null>(null);
+  protected readonly blad = signal<string | null>(null);
+  protected readonly zaladowano = signal(false);
+
+  protected readonly kolumny = ['ofwca', 'liczba', 'podstawa', 'kwota', 'nota'];
+  protected readonly sumaPodstawy = computed(
+    () => this.podsumowanie()?.rozliczenia.reduce((s, r) => s + r.sumaPodstawy, 0) ?? 0,
+  );
+
+  ngOnInit(): void {
+    this.api.importy().subscribe({
+      next: (importy) => {
+        // API zwraca najnowszy okres pierwszy; Set zachowuje kolejnosc
+        const okresy = [...new Set(importy.map((b) => b.okres))];
+        this.okresy.set(okresy);
+        this.zaladowano.set(true);
+        const startowy = this.okres() ?? okresy[0];
+        if (startowy) {
+          this.wybierzOkres(startowy);
+        }
+      },
+      error: (e) => this.blad.set(komunikatBledu(e)),
+    });
+  }
+
+  protected wybierzOkres(okres: Okres): void {
+    this.wybranyOkres.set(okres);
+    this.podsumowanie.set(null);
+    this.blad.set(null);
+    this.api.podsumowanie(okres).subscribe({
+      next: (p) => this.podsumowanie.set(p),
+      error: (e) => this.blad.set(komunikatBledu(e)),
+    });
+  }
+}

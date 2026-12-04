@@ -1,6 +1,5 @@
 """Importy raportow: upload pliku, lista importow, transakcje importu."""
 
-import os
 import tempfile
 from pathlib import Path
 from typing import Annotated
@@ -11,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep
 from app.api.schemas import ImportBatchOut, TransakcjaOut
-from app.services.importer import PlikJuzZaimportowany, importuj_raport
+from app.services.importer import PlikJuzZaimportowany, importuj_raport, usun_import
 from app.services.kwoty import na_zlote
 from app.tables import ImportBatch, Towarzystwo, Transakcja
 
@@ -70,23 +69,22 @@ def importuj(
             f"Brak parsera dla {tu.nazwa} ({tu.parser_key})",
         )
 
-    # importer czyta plik ze sciezki: zapisujemy upload do pliku tymczasowego
-    # (delete=False, bo Windows nie pozwala otworzyc otwartego pliku drugi raz)
-    with tempfile.NamedTemporaryFile(suffix=Path(plik.filename or "").suffix, delete=False) as tmp:
-        tmp.write(plik.file.read())
-    try:
-        batch = importuj_raport(session, Path(tmp.name), tu.nazwa)
-        session.commit()
-    except PlikJuzZaimportowany as blad:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(blad)) from blad
-    except ValueError as blad:
-        # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac;
-        # KeyError itp. to bledy w kodzie -> 500, nie 422
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nie udało się zaimportować: {blad}"
-        ) from blad
-    finally:
-        os.unlink(tmp.name)
+    # importer czyta plik ze sciezki: zapisujemy upload w katalogu tymczasowym
+    # pod nazwa od uzytkownika (komunikaty bledow podaja te nazwe, nie losowa)
+    with tempfile.TemporaryDirectory() as katalog:
+        sciezka = Path(katalog) / (Path(plik.filename or "").name or "raport")
+        sciezka.write_bytes(plik.file.read())
+        try:
+            batch = importuj_raport(session, sciezka, tu.nazwa)
+            session.commit()
+        except PlikJuzZaimportowany as blad:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(blad)) from blad
+        except ValueError as blad:
+            # kontrole importu (aliasy, suma) i pliki, ktorych parser nie umie przeczytac;
+            # KeyError itp. to bledy w kodzie -> 500, nie 422
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nie udało się zaimportować: {blad}"
+            ) from blad
 
     return _importy_out(session, [batch])[0]
 
@@ -97,6 +95,15 @@ def lista_importow(session: SessionDep) -> list[ImportBatchOut]:
         select(ImportBatch).order_by(ImportBatch.okres.desc(), ImportBatch.id.desc())
     ).all()
     return _importy_out(session, list(importy))
+
+
+@router.delete("/{import_id}", status_code=status.HTTP_204_NO_CONTENT)
+def usun(session: SessionDep, import_id: int) -> None:
+    batch = session.get(ImportBatch, import_id)
+    if batch is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie ma takiego importu")
+    usun_import(session, batch)
+    session.commit()
 
 
 @router.get("/{import_id}/transakcje")

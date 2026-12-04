@@ -1,0 +1,59 @@
+<a mat-button routerLink="/import"><mat-icon>arrow_back</mat-icon> Importy</a>
+
+<h1>Transakcje importu{{ okres() ? ' za ' + okres() : '' }}</h1>
+
+@if (blad(); as komunikat) {
+  <p class="blad" role="alert">{{ komunikat }}</p>
+} @else {
+  <table mat-table [dataSource]="transakcje()">
+    <ng-container matColumnDef="nrPolisy">
+      <th mat-header-cell *matHeaderCellDef>Nr polisy</th>
+      <td mat-cell *matCellDef="let t">{{ t.nrPolisy }}</td>
+      <td mat-footer-cell *matFooterCellDef>Razem: {{ transakcje().length }}</td>
+    </ng-container>
+    <ng-container matColumnDef="produkt">
+      <th mat-header-cell *matHeaderCellDef>Produkt</th>
+      <td mat-cell *matCellDef="let t">{{ produkty().get(t.produktId) }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="ofwca">
+      <th mat-header-cell *matHeaderCellDef>Sprzedawca</th>
+      <td mat-cell *matCellDef="let t">{{ osoby().get(t.ofwcaId) }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="data">
+      <th mat-header-cell *matHeaderCellDef>Data sprzedaży</th>
+      <td mat-cell *matCellDef="let t">{{ t.dataSprzedazy ?? '–' }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="typ">
+      <th mat-header-cell *matHeaderCellDef>Typ</th>
+      <td mat-cell *matCellDef="let t">{{ t.typPolisy ?? '–' }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="ac">
+      <th mat-header-cell *matHeaderCellDef>AC</th>
+      <td mat-cell *matCellDef="let t">{{ t.czyAc ? 'tak' : 'nie' }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="korekta">
+      <th mat-header-cell *matHeaderCellDef>Korekta</th>
+      <td mat-cell *matCellDef="let t">{{ t.czyKorekta ? 'tak' : 'nie' }}</td>
+      <td mat-footer-cell *matFooterCellDef></td>
+    </ng-container>
+    <ng-container matColumnDef="podstawa">
+      <th mat-header-cell *matHeaderCellDef class="liczba">Podstawa</th>
+      <td mat-cell *matCellDef="let t" class="liczba">{{ t.podstawa | kwota }}</td>
+      <td mat-footer-cell *matFooterCellDef class="liczba">{{ sumaPodstawy() | kwota }}</td>
+    </ng-container>
+    <ng-container matColumnDef="prowizjaTu">
+      <th mat-header-cell *matHeaderCellDef class="liczba">Prowizja TU</th>
+      <td mat-cell *matCellDef="let t" class="liczba">{{ t.prowizjaTu | kwota }}</td>
+      <td mat-footer-cell *matFooterCellDef class="liczba">{{ sumaProwizjiTu() | kwota }}</td>
+    </ng-container>
+
+    <tr mat-header-row *matHeaderRowDef="kolumny; sticky: true"></tr>
+    <tr mat-row *matRowDef="let row; columns: kolumny" class="wiersz-transakcji"></tr>
+    <tr mat-footer-row *matFooterRowDef="kolumny"></tr>
+  </table>
+}

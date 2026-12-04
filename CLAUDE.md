@@ -40,15 +40,21 @@ Projekt jest jednocześnie **publicznym projektem do portfolio**.
 - Terminal: Windows cmd; testy z korzenia repo (`pytest -v`), skrypty, `alembic` i API z folderu
   `backend` (`python -m scripts.<nazwa>`, `alembic upgrade head`,
   `uvicorn app.api.main:create_app --factory --reload` -> http://127.0.0.1:8000/docs).
+  Demo bez `.env` (syntetyczne fixture): `python -m scripts.demo`.
+- Frontend z folderu `frontend`: `npm start` (http://localhost:4200, proxy `/api` -> :8000),
+  testy `npx ng test --watch=false` – uruchamiać ze ścieżki `C:\...` (cmd/PowerShell);
+  z `c:\...` (Git Bash) Vitest zgłasza „failed to find the runner”.
 
 ## Etapy (każdy dodaje JEDNĄ technologię; nie wybiegaj naprzód)
 1. ✅ **Python + pandas + pytest** – parser UNIQA Panel Agenta i silnik stawek
 2. ✅ (kod) **SQLite + SQLAlchemy** – słowniki, stawki, import raportów, rozliczenie z bazy
 3. ✅ (kod) **FastAPI** – endpointy wg `docs/models.ts` (v0.3)
-4. **Angular + Angular Material** – ekrany: Import, Do wyjaśnienia, Stawki, Rozliczenie, Noty
+4. ✅ (kod, PR) **Angular + Angular Material** – ekrany: Import, Transakcje, Stawki (podgląd),
+   Rozliczenie, Nota; **Do wyjaśnienia** czeka na rozszerzenie kontraktu (`docs/plan-etap-4.md`)
 5. Kolejne parsery: PZU → Hestia → WARTA → UNIQA USS
 
-Aktualny etap: **3** – kod gotowy. Otwarte zadania: GitHub Issues.
+Aktualny etap: **4** – kod na gałęzi `etap-4-angular`, plan i pytania w `docs/plan-etap-4.md`.
+Otwarte zadania: GitHub Issues.
 
 ## Twarde zasady – DANE WRAŻLIWE
 - NIGDY nie otwieraj plików z folderu danych poza repo (ścieżka z `.env`: prawdziwe raporty,
@@ -92,6 +98,10 @@ Aktualny etap: **3** – kod gotowy. Otwarte zadania: GitHub Issues.
   Kwoty w JSON jako liczby (Decimal -> float dopiero przy wysyłce), okres jako 'YYYY-MM'.
   Błędy: 404 brak obiektu, 409 ten sam plik, 422 kontrole importu / brak stawki / zły okres,
   zawsze `{detail: "komunikat po polsku"}`
+- Frontend: komponenty standalone, sygnały, OnPush; HTTP tylko przez `ApiService`
+  (`src/app/api/api.ts`), błędy przez `komunikatBledu`. `src/app/api/models.ts` = kopia
+  `docs/models.ts` (`test_kontrakt_frontend.py` pilnuje identyczności). Kwoty tylko
+  wyświetlane (`KwotaPipe`) – frontend niczego nie przelicza.
 
 ## Struktura
 ```
@@ -101,9 +111,12 @@ backend/app/api/                    FastAPI: main.py (create_app), deps, schemas
 backend/app/parsers/                parsery raportów TU + models.py
 backend/app/services/               stawki, prowizja, rozliczenie, seed, kwoty, importer,
                                     porownanie, podsumowanie
-backend/scripts/                    skrypty uruchamiane lokalnie przez Igora
+backend/scripts/                    skrypty uruchamiane lokalnie przez Igora; demo.py (fixture)
 backend/tests/                      testy (pytest), conftest.py z fixture
 backend/tests/fixtures/             syntetyczne pliki testowe
 docs/models.ts                      kontrakt danych
-frontend/                           etap 4
+frontend/src/app/api/               models.ts (kopia kontraktu), ApiService
+frontend/src/app/ekrany/            ekrany: import, transakcje, rozliczenie, nota, stawki
+frontend/src/app/wspolne/           formatowanie kwot / procentów / okresów
+docs/plan-etap-N.md                 plan bieżącego etapu (kroki, decyzje, pytania)
 ```

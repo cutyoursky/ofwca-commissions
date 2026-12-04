@@ -62,6 +62,13 @@ def test_import_ten_sam_plik_409(api, zaimportowany):
     assert len(api.get("/api/importy").json()) == 1
 
 
+def test_import_ten_sam_plik_409_nazwa_wgranego_pliku(api, zaimportowany):
+    """Komunikat podaje nazwe pliku od uzytkownika, nie nazwe pliku tymczasowego."""
+    odpowiedz = _wyslij(api, _id_tu(api), nazwa="sierpien.xlsx")
+
+    assert odpowiedz.json()["detail"] == "Plik sierpien.xlsx był już zaimportowany"
+
+
 def test_import_nieznane_aliasy_422_nic_nie_zapisane(api, baza_url):
     # nowe TU bez zadnych aliasow: wszystkie osoby z raportu sa nieznane
     _dodaj_tu(baza_url, "UNIQA TEST", "uniqa_panel")
@@ -234,3 +241,33 @@ def test_import_key_error_to_blad_programu_nie_422(api, monkeypatch):
 
     with pytest.raises(KeyError):
         _wyslij(api, _id_tu(api))
+
+
+# ---------- DELETE /api/importy/{id} ----------
+
+
+def test_usun_import_204_i_znika_z_listy(api):
+    import_id = _wyslij(api, _id_tu(api)).json()["id"]
+
+    odpowiedz = api.delete(f"/api/importy/{import_id}")
+
+    assert odpowiedz.status_code == 204
+    assert odpowiedz.content == b""
+    assert api.get("/api/importy").json() == []
+    assert api.get(f"/api/importy/{import_id}/transakcje").status_code == 404
+
+
+def test_usun_import_nieznany_404(api):
+    odpowiedz = api.delete("/api/importy/999")
+
+    assert odpowiedz.status_code == 404
+    assert odpowiedz.json()["detail"] == "Nie ma takiego importu"
+
+
+def test_usun_import_potem_ten_sam_plik_201(api):
+    import_id = _wyslij(api, _id_tu(api)).json()["id"]
+    api.delete(f"/api/importy/{import_id}")
+
+    odpowiedz = _wyslij(api, _id_tu(api))
+
+    assert odpowiedz.status_code == 201
