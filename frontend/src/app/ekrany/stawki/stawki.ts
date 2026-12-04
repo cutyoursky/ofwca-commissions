@@ -1,24 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { forkJoin } from 'rxjs';
 import { ApiService, komunikatBledu } from '../../api/api';
 import { Id, Ofwca, Produkt, Stawka } from '../../api/models';
 import { formatujProcent } from '../../wspolne/format';
+import { DaneFormularza, FormularzStawki } from './formularz-stawki';
 
 type Filtr = { ofwcaId?: Id; produktId?: Id };
 
-/** Podglad stawek z aneksow (API nie ma edycji stawek). */
+/** Stawki z aneksow: podglad z filtrem, dodawanie, zmiana i usuwanie. */
 @Component({
   selector: 'app-ekran-stawki',
-  imports: [MatFormFieldModule, MatSelectModule, MatTableModule],
+  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTableModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './stawki.html',
   styleUrl: './stawki.scss',
 })
 export class EkranStawki {
   private readonly api = inject(ApiService);
+  private readonly okno = inject(MatDialog);
 
   protected readonly stawki = signal<Stawka[]>([]);
   protected readonly osoby = signal<Ofwca[]>([]);
@@ -53,7 +58,18 @@ export class EkranStawki {
     }),
   );
 
-  protected readonly kolumny = ['ofwca', 'tu', 'produkt', 'typ', 'ac', 'procent', 'od', 'do', 'aneks'];
+  protected readonly kolumny = [
+    'ofwca',
+    'tu',
+    'produkt',
+    'typ',
+    'ac',
+    'procent',
+    'od',
+    'do',
+    'aneks',
+    'akcje',
+  ];
 
   constructor() {
     forkJoin({
@@ -80,6 +96,44 @@ export class EkranStawki {
     }
     this.filtr.set(nowy);
     this.pobierz();
+  }
+
+  protected dodaj(): void {
+    this.otworzFormularz({});
+  }
+
+  protected zmien(id: Id): void {
+    this.otworzFormularz({ stawka: this.stawki().find((s) => s.id === id) });
+  }
+
+  protected usun(id: Id): void {
+    const wiersz = this.wiersze().find((w) => w.id === id);
+    const opis = wiersz ? `${wiersz.ofwca}, ${wiersz.produkt}, ${wiersz.procent} (${wiersz.aneks})` : '';
+    if (!window.confirm(`Usunąć stawkę: ${opis}?`)) {
+      return;
+    }
+    this.blad.set(null);
+    this.api.usunStawke(id).subscribe({
+      next: () => this.pobierz(),
+      error: (e) => this.blad.set(komunikatBledu(e)),
+    });
+  }
+
+  private otworzFormularz(dane: Partial<DaneFormularza>): void {
+    const pelne: DaneFormularza = {
+      osoby: this.osobyDoFiltra(),
+      produkty: this.produkty(),
+      nazwyTu: this.nazwyTu(),
+      ...dane,
+    };
+    this.okno
+      .open(FormularzStawki, { data: pelne, width: '640px' })
+      .afterClosed()
+      .subscribe((zapisana) => {
+        if (zapisana) {
+          this.pobierz();
+        }
+      });
   }
 
   private pobierz(): void {

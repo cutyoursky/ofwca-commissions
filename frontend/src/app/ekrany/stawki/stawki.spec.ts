@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { ApiService } from '../../api/api';
 import { Stawka } from '../../api/models';
+import { FormularzStawki } from './formularz-stawki';
 import { EkranStawki } from './stawki';
 
 const DOWOLNA: Stawka = {
@@ -27,18 +29,25 @@ function mockApi() {
     ),
     produkty: vi.fn(() => of([{ id: 20, towarzystwoId: 10, kodProduktu: 'CP TEST' }])),
     towarzystwa: vi.fn(() => of([{ id: 10, nazwa: 'UNIQA', parserKey: 'uniqa_panel' }])),
+    usunStawke: vi.fn(() => of(undefined)),
   };
 }
 
-async function utworz(api = mockApi()) {
+/** Okno dialogowe, ktore od razu "zamyka sie" z podanym wynikiem. */
+function mockOkno(wynik: unknown) {
+  return { open: vi.fn(() => ({ afterClosed: () => of(wynik) })) };
+}
+
+async function utworz(api = mockApi(), okno = mockOkno(undefined)) {
   TestBed.configureTestingModule({
     imports: [EkranStawki],
     providers: [{ provide: ApiService, useValue: api }],
   });
+  TestBed.overrideProvider(MatDialog, { useValue: okno });
   const fixture = TestBed.createComponent(EkranStawki);
   await fixture.whenStable();
   fixture.detectChanges();
-  return { fixture, api, el: fixture.nativeElement as HTMLElement };
+  return { fixture, api, okno, el: fixture.nativeElement as HTMLElement };
 }
 
 const tekst = (el: Element | null) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -52,7 +61,7 @@ describe('EkranStawki', () => {
   it('wiersz: OFWCA, TU, produkt, typ i AC dowolne, procent, daty, aneks', async () => {
     const { el } = await utworz();
     const komorki = Array.from(el.querySelectorAll('tr.wiersz-stawki td')).map(tekst);
-    expect(komorki).toEqual([
+    expect(komorki.slice(0, 9)).toEqual([
       'Jan Testowy',
       'UNIQA',
       'CP TEST',
@@ -86,5 +95,69 @@ describe('EkranStawki', () => {
     fixture.componentInstance['ustawFiltr']({ ofwcaId: undefined });
 
     expect(api.stawki).toHaveBeenLastCalledWith({});
+  });
+
+  it('dodaj: okno z osobami ofwca i produktami, po zapisie odswieza liste', async () => {
+    const { fixture, api, okno } = await utworz(mockApi(), mockOkno(DOWOLNA));
+
+    fixture.componentInstance['dodaj']();
+
+    expect(okno.open).toHaveBeenCalledWith(
+      FormularzStawki,
+      expect.objectContaining({
+        data: expect.objectContaining({
+          osoby: [expect.objectContaining({ id: 30 })],
+          produkty: [expect.objectContaining({ id: 20 })],
+        }),
+      }),
+    );
+    const [, opcje] = okno.open.mock.calls[0] as unknown as [unknown, { data: { stawka?: unknown } }];
+    expect(opcje.data.stawka).toBeUndefined();
+    expect(api.stawki).toHaveBeenCalledTimes(2);
+  });
+
+  it('anulowane okno nie odswieza listy', async () => {
+    const { fixture, api } = await utworz(mockApi(), mockOkno(undefined));
+    fixture.componentInstance['dodaj']();
+    expect(api.stawki).toHaveBeenCalledTimes(1);
+  });
+
+  it('zmien: okno ze stawka do edycji', async () => {
+    const { fixture, okno } = await utworz(mockApi(), mockOkno(DOWOLNA));
+
+    fixture.componentInstance['zmien'](1);
+
+    expect(okno.open).toHaveBeenCalledWith(
+      FormularzStawki,
+      expect.objectContaining({ data: expect.objectContaining({ stawka: DOWOLNA }) }),
+    );
+  });
+
+  it('usun po potwierdzeniu: DELETE i odswiezenie', async () => {
+    const { fixture, api } = await utworz();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.componentInstance['usun'](1);
+
+    expect(api.usunStawke).toHaveBeenCalledWith(1);
+    expect(api.stawki).toHaveBeenCalledTimes(2);
+  });
+
+  it('usun anulowane: nic sie nie dzieje', async () => {
+    const { fixture, api } = await utworz();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    fixture.componentInstance['usun'](1);
+
+    expect(api.usunStawke).not.toHaveBeenCalled();
+  });
+
+  it('przyciski: Dodaj stawke oraz zmien / usun w wierszu', async () => {
+    const { el } = await utworz();
+    expect(el.querySelector('button.dodaj')?.textContent).toContain('Dodaj stawkę');
+    const etykiety = Array.from(el.querySelectorAll('tr.wiersz-stawki button')).map((b) =>
+      b.getAttribute('aria-label'),
+    );
+    expect(etykiety).toEqual(['Zmień stawkę', 'Usuń stawkę']);
   });
 });
