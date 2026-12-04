@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.parsers.models import ParsedTransaction
+from app.services.kwoty import na_zlote
 from app.services.prowizja import oblicz_prowizje, wybierz_stawke
 from app.services.stawki import Stawka, load_stawki_z_bazy
 from app.tables import ImportBatch, Ofwca, OfwcaAlias, RodzajOfwca, Transakcja
@@ -34,13 +35,18 @@ def _jako_parsed(t: Transakcja, alias: str) -> ParsedTransaction:
         typ_polisy=t.typ_polisy,
         czy_korekta=t.czy_korekta,
         czy_ac=t.czy_ac,
-        podstawa=Decimal(t.podstawa_grosze) / 100,
-        prowizja_tu=Decimal(t.prowizja_tu_grosze) / 100,
+        podstawa=na_zlote(t.podstawa_grosze),
+        prowizja_tu=na_zlote(t.prowizja_tu_grosze),
     )
 
 
-def sumy_per_ofwca_z_bazy(session: Session, batch: ImportBatch) -> dict[str, Decimal]:
-    """Suma prowizji per OFWCA (imie_nazwisko) dla jednego importu; tylko rodzaj = ofwca."""
+def prowizje_importu(
+    session: Session, batch: ImportBatch
+) -> list[tuple[Transakcja, Decimal]]:
+    """Prowizja OFWCA dla kazdej transakcji importu; tylko osoby z rodzaj = ofwca.
+
+    Brak stawki, brak daty albo dwie pasujace stawki -> ValueError (z wybierz_stawke).
+    """
     stawki = load_stawki_z_bazy(session, batch.towarzystwo_id)
 
     # stawki sa dopasowywane po aliasie, a transakcja zna osobe:
@@ -59,12 +65,18 @@ def sumy_per_ofwca_z_bazy(session: Session, batch: ImportBatch) -> dict[str, Dec
         .where(Transakcja.batch_id == batch.id, Ofwca.rodzaj == RodzajOfwca.OFWCA)
     ).all()
 
-    wyniki: dict[str, Decimal] = {}
+    wynik = []
     for t in transakcje:
         tx = _jako_parsed(t, alias_osoby[t.ofwca_id])
         stawka = wybierz_stawke(tx, stawki)
-        prowizja = oblicz_prowizje(tx.podstawa, stawka.procent)
+        wynik.append((t, oblicz_prowizje(tx.podstawa, stawka.procent)))
+    return wynik
+
+
+def sumy_per_ofwca_z_bazy(session: Session, batch: ImportBatch) -> dict[str, Decimal]:
+    """Suma prowizji per OFWCA (imie_nazwisko) dla jednego importu; tylko rodzaj = ofwca."""
+    wyniki: dict[str, Decimal] = {}
+    for t, prowizja in prowizje_importu(session, batch):
         osoba = t.ofwca.imie_nazwisko
         wyniki[osoba] = wyniki.get(osoba, Decimal(0)) + prowizja
-
     return wyniki
