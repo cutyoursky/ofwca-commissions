@@ -41,7 +41,7 @@ a `kodProduktu` przewiduje np. `'PZU Auto OC'`).
 - [x] 6. Docs (CLAUDE.md, README), merge do `main`
 
 ## Do sprawdzenia przez Igora na prawdziwym pliku
-- Czy plik to `.xlsx` (parser czyta pierwszy arkusz przez pandas)?
+- ~~Czy plik to `.xlsx`?~~ Tak – Igor potwierdził (2026-12-11), parser czyta pierwszy arkusz przez pandas.
 - Import prawdziwego raportu PZU: aliasy z „Użytkownik prowizyjny” muszą być w `osoby.csv`
   (wiersze `PZU;login;Imię Nazwisko;rodzaj`) → `python -m scripts.uzupelnij_osoby`;
   stawki PZU – przez ekran Stawki.
