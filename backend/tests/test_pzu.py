@@ -87,12 +87,18 @@ def test_pesel_nie_trafia_do_transakcji(raport):
         ("12,5", Decimal("12.5")),
         (1200, Decimal("1200")),
         (300.06, Decimal("300.06")),
+        (292.84000000000015, Decimal("292.84")),  # wynik formuly SUMA w Excelu (float)
         (None, Decimal(0)),
         ("", Decimal(0)),
     ],
 )
 def test_na_decimal(wartosc, oczekiwana):
     assert _na_decimal(wartosc) == oczekiwana
+
+
+def test_na_decimal_zaokragla_float_do_grosza():
+    assert str(_na_decimal(292.84000000000015)) == "292.84"
+    assert str(_na_decimal(0.005)) == "0.01"  # ROUND_HALF_UP
 
 
 def test_na_decimal_zly_tekst():
@@ -181,3 +187,16 @@ def test_brak_wiersza_podsumowania_to_brak_sumy_kontrolnej(tmp_path):
     raport = parse(sciezka)
     assert raport.summary.suma_kontrolna is None
     assert len(raport.transactions) == 6
+
+
+def test_suma_kontrolna_jako_float_z_formuly_zaokraglona_do_grosza(tmp_path):
+    # W prawdziwym raporcie "Podsumowanie:" bywa formula; Excel zapisuje wynik jako float z szumem.
+    wb = load_workbook(FIXTURE)
+    ws = wb.active
+    kolumna = [c.value for c in ws[ws.max_row - 6 - 1]].index("Kwota prowizji") + 1
+    ws.cell(row=ws.max_row, column=kolumna).value = 504.66000000000014
+    sciezka = tmp_path / "suma_float.xlsx"
+    wb.save(sciezka)
+    raport = parse(sciezka)
+    assert str(raport.summary.suma_kontrolna) == "504.66"
+    assert sum(t.prowizja_tu for t in raport.transactions) == raport.summary.suma_kontrolna

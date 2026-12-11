@@ -2,7 +2,7 @@
 
 import re
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 import pandas as pd
@@ -31,6 +31,7 @@ REQUIRED_COLUMNS = (
 
 PODSUMOWANIE = "Podsumowanie:"
 OKRES_RE = re.compile(r"Okres rozliczeniowy:\s*(\d{4})-(\d{2})")
+GROSZ = Decimal("0.01")
 NIE_PZU = "to nie jest raport PZU „Bieżąca prowizja należna”?"
 
 
@@ -39,16 +40,22 @@ def _pusta(value) -> bool:
 
 
 def _na_decimal(value) -> Decimal:
-    """Kwota z komorki: liczba albo tekst w formacie polskim ('6 113,00', '-400,00')."""
+    """Kwota z komorki: liczba albo tekst w formacie polskim ('6 113,00', '-400,00').
+
+    Zawsze zaokraglona do grosza: komorka z formula (np. SUMA w "Podsumowanie:") ma w pliku
+    wynik jako float z szumem (292.84000000000015).
+    """
     if _pusta(value):
         return Decimal(0)
     if isinstance(value, (int, float)):
-        return Decimal(str(value))
-    tekst = str(value).strip().replace("\xa0", "").replace(" ", "").replace(",", ".")
-    try:
-        return Decimal(tekst)
-    except InvalidOperation:
-        raise ValueError(f"Nieprawidłowa kwota w raporcie PZU: {value!r}") from None
+        kwota = Decimal(str(value))
+    else:
+        tekst = str(value).strip().replace("\xa0", "").replace(" ", "").replace(",", ".")
+        try:
+            kwota = Decimal(tekst)
+        except InvalidOperation:
+            raise ValueError(f"Nieprawidłowa kwota w raporcie PZU: {value!r}") from None
+    return kwota.quantize(GROSZ, rounding=ROUND_HALF_UP)
 
 
 def _na_date(value) -> date | None:
